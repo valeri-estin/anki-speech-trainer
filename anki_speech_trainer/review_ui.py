@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+from html import escape
 from typing import Any
 
 from .localization import COPY
@@ -35,14 +36,21 @@ class ReviewUi:
 
 
 def widget(language: str = "en") -> str:
-    copy = json.dumps(COPY.get(language, COPY["en"]), ensure_ascii=False)
-    return """
-<section id="ast-widget" class="ast-widget" aria-live="polite">
-  <div id="ast-status" class="ast-status"></div>
+    labels = COPY.get(language, COPY["en"])
+    copy = escape(
+        json.dumps(
+            {key: value for key, value in labels.items() if key.startswith(("widget.", "state."))},
+            ensure_ascii=False,
+        )
+    )
+    return (
+        """
+<section id="ast-widget" class="ast-widget" aria-live="polite" data-ast-copy="%COPY%">
+  <div id="ast-status" class="ast-status">%READY%</div>
   <div id="ast-transcript" class="ast-transcript" hidden></div>
-  <button id="ast-start" type="button"></button>
-  <button id="ast-stop" type="button" hidden></button>
-  <button id="ast-cancel" type="button" hidden></button>
+  <button id="ast-start" type="button">%START%</button>
+  <button id="ast-stop" type="button" hidden>%STOP%</button>
+  <button id="ast-cancel" type="button" hidden>%CANCEL%</button>
 </section>
 <style>
 .ast-widget { margin: 1em auto; max-width: 32rem; padding: .8em; border: 1px solid var(--border, #888); border-radius: .5em; }
@@ -51,11 +59,12 @@ def widget(language: str = "en") -> str:
 </style>
 <script>
 window.AnkiSpeechTrainer = window.AnkiSpeechTrainer || (() => {
-  const copy = %s;
   const send = action => pycmd('anki_speech_trainer:' + action);
   const byId = id => document.getElementById(id);
   const update = ({state, message, transcript}) => {
-    const status = byId('ast-status'); if (!status) return;
+    const widget = byId('ast-widget'); if (!widget) return;
+    const copy = JSON.parse(widget.dataset.astCopy);
+    const status = byId('ast-status');
     status.textContent = message || copy['state.' + state] || copy['widget.title'];
     const result = byId('ast-transcript');
     result.textContent = transcript ? copy['widget.transcript'].replace('{transcript}', transcript) : '';
@@ -74,7 +83,18 @@ window.AnkiSpeechTrainer = window.AnkiSpeechTrainer || (() => {
   });
   return {update};
 })();
-</script>""".replace("%s", copy)
+</script>""".replace("%COPY%", copy)
+        .replace(
+            "%READY%",
+            escape(labels["state.ready"]),
+        )
+        .replace("%START%", escape(labels["widget.start"]))
+        .replace(
+            "%STOP%",
+            escape(labels["widget.stop"]),
+        )
+        .replace("%CANCEL%", escape(labels["widget.cancel"]))
+    )
 
 
 _WIDGET = widget()

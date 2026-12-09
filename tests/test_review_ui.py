@@ -16,3 +16,10 @@ def test_widget_does_not_expose_expected_answer() -> None:
 def test_widget_defaults_to_english_and_can_render_german() -> None:
     assert "Practice speaking" in _WIDGET
     assert "Sprechen üben" in widget("de")
+
+
+def test_new_question_has_visible_button_and_status_before_javascript_runs() -> None:
+    for language, button, status in (("en", "Speak", "Ready"), ("de", "Sprechen", "Bereit")):
+        markup = widget(language).split("<script>", 1)[0]
+        assert f'<button id="ast-start" type="button">{button}</button>' in markup
+        assert f'<div id="ast-status" class="ast-status">{status}</div>' in markup
