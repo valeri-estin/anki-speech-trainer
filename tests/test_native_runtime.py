@@ -75,11 +75,18 @@ def test_unpack_rejects_unexpected_path(tmp_path: Path):
         "http://github.com/x",
         "https://github.com.evil.example/x",
         "https://a@github.com/x",
+        "https://us.aws.cdn.hf.co.evil.example/model.bin",
     ],
 )
 def test_url_policy(url):
     with pytest.raises(runtime.RuntimeUnavailable, match="download"):
         runtime._checked_url(url)
+
+
+
+def test_pinned_model_download_accepts_the_hugging_face_cdn():
+    url = "https://us.aws.cdn.hf.co/download/model.bin"
+    assert runtime._checked_url(url) == url
 
 
 @pytest.mark.parametrize(

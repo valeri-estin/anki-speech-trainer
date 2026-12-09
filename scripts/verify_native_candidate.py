@@ -1,4 +1,4 @@
-"""Install a candidate with Anki and exercise real assets using a local transport."""
+"""Install a candidate with Anki and exercise real assets using HTTPS or local fixtures."""
 
 import argparse
 import importlib
@@ -13,7 +13,7 @@ from types import SimpleNamespace
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("addon", type=Path)
-    parser.add_argument("assets", type=Path)
+    parser.add_argument("assets", type=Path, nargs="?", help="local fixture directory")
     args = parser.parse_args()
     from aqt.addons import AddonManager, InstallOk
     from aqt.qt import QAction, QApplication, QProcess
@@ -36,7 +36,8 @@ def main():
             shutil.copyfile(args.assets / entry["url"].split("/")[-1], target)
             runtime._verify(target, entry)
 
-        runtime._download = local_transport
+        if args.assets is not None:
+            runtime._download = local_transport
         runtime.install_runtime(runtime.bundle_for_host(), lambda: False, lambda _size: None)
         initial = runtime.installed_runtime()
         if not isinstance(manager.install(str(args.addon.resolve())), InstallOk):

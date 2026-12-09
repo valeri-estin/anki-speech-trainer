@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -30,6 +31,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--catalog", type=Path, action="append", default=[])
     parser.add_argument("--candidate", action="store_true")
+    parser.add_argument("--candidate-version", default="0.2.0-rc.1")
     args = parser.parse_args()
     catalog: dict[str, list[dict]] = {}
     for path in args.catalog:
@@ -44,7 +46,9 @@ def main() -> None:
     if args.candidate:
         if not catalog:
             parser.error("--candidate requires at least one --catalog")
-        manifest["human_version"] = "0.2.0-rc.1"
+        if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+", args.candidate_version):
+            parser.error("--candidate-version must use X.Y.Z-rc.N")
+        manifest["human_version"] = args.candidate_version
     version = manifest["human_version"]
     output = ROOT / "dist" / f"anki-speech-trainer-{version}.ankiaddon"
     output.parent.mkdir(exist_ok=True)

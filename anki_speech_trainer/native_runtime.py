@@ -26,6 +26,7 @@ HOSTS = {
     "release-assets.githubusercontent.com",
     "objects.githubusercontent.com",
     "huggingface.co",
+    "us.aws.cdn.hf.co",
     "cdn-lfs.huggingface.co",
     "cdn-lfs-us-1.huggingface.co",
     "cas-bridge.xethub.hf.co",

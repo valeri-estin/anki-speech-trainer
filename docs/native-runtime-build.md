@@ -66,3 +66,16 @@ features are present and otherwise provisions the portable build. An already
 installed and verified portable worker can still be used on an AVX2 machine.
 The release archive URLs in the catalog must serve the exact ZIPs from that
 same CI run before testing the network setup.
+
+## Public download verification for the second candidate
+
+All five GitHub pre-release asset sizes and SHA-256 digests matched the first
+CI candidate catalog. The online installation test then observed that both
+pinned Hugging Face model URLs redirected to `us.aws.cdn.hf.co`. Candidate
+0.2.0-rc.2 accepts this exact HTTPS host and uses the original five worker
+catalog fragments. On Debian 13, Anki 26.09.4 installed the second candidate
+in temporary storage, downloaded and verified the GitHub worker and both
+models from their public URLs, preserved the runtime across reinstallation,
+and initialized the Italian model in a new Qt worker. To repeat the
+public-download test, run `scripts/verify_native_candidate.py ADDON` with
+Anki's bundled Python and without a local asset directory.
