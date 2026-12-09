@@ -174,6 +174,13 @@ def install_language_setup_menu(mw: Any, addon_package: str) -> Any:
         lambda: _update_speaking_templates(mw, addon_package)
     )
     menu.addAction(template_update_action)
+    from .runtime_dialog import show_diagnostics, show_settings, show_setup
+
+    for key, handler in (("setup", show_setup), ("settings", show_settings),
+                         ("diagnostics", show_diagnostics)):
+        runtime_action = QAction(text(f"runtime.{key}", language), menu)
+        runtime_action.triggered.connect(lambda _checked=False, run=handler: run(mw))
+        menu.addAction(runtime_action)
     mw.form.menuTools.addMenu(menu)
     return menu
 

@@ -5,13 +5,13 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any
 
 from aqt.qt import QProcess, QProcessEnvironment, QTimer
 
 from .localization import language_from_config, text
 from .matching import Comparison, compare
+from .native_runtime import PROTOCOL, RuntimeUnavailable, installed_runtime, process_environment
 from .review_state import ReviewSession, ReviewState
 from .worker.protocol import RESPONSE_TYPES, LineBuffer, ProtocolError, decode_line, encode
 
@@ -38,6 +38,8 @@ class ReviewController:
         self.mapping: CardMapping | None = None
         self.process: QProcess | None = None
         self._buffer = LineBuffer()
+        self._cancel_wait = None
+        self._launch_token = None
         self._request_counter = 0
         self._pending_start = False
         self._configure_request_id: str | None = None
@@ -150,6 +152,9 @@ class ReviewController:
             ReviewState.TRANSCRIBING,
         }:
             return
+        if self._cancel_wait is not None:
+            self._render_status("error", self.copy("error.worker_stopping"))
+            return
         if self.process is not None and self.process is self._timed_out_process:
             self._render_status("error", self.copy("error.worker_stopping"))
             return
@@ -172,22 +177,34 @@ class ReviewController:
                 self.process, self._configure_request_id, self.MODEL_READY_TIMEOUT_MS
             )
 
-    def _start_process(self) -> bool:
-        worker_python = self.config().get("worker_python")
-        if (
-            not isinstance(worker_python, str)
-            or not Path(worker_python).is_absolute()
-            or not Path(worker_python).is_file()
-        ):
+    def _start_process(self) -> None:
+        token = object()
+        self._launch_token = token
+        self.mw.taskman.run_in_background(
+            installed_runtime, lambda future: self._runtime_checked(future, token)
+        )
+
+    def _runtime_checked(self, future, token: object) -> None:
+        if self._shutting_down or not self._pending_start or token is not self._launch_token:
+            return
+        self._launch_token = None
+        try:
+            executable, model, vad = future.result()
+        except (RuntimeUnavailable, OSError):
+            from .runtime_dialog import show_setup
+
+            self._pending_start = False
             self.session.error()
-            self._render_status("error", self.copy("error.worker_python"))
-            return False
-        worker_script = Path(__file__).resolve().parent / "worker" / "main.py"
+            self._render_status("error", self.copy("runtime.setup_required"))
+            show_setup(self.mw)
+            return
         process = QProcess(self.mw)
-        environment = QProcessEnvironment.systemEnvironment()
-        environment.remove("PYTHONHOME")
-        environment.remove("PYTHONPATH")
+        environment = QProcessEnvironment()
+        for key, value in process_environment().items():
+            environment.insert(key, value)
         process.setProcessEnvironment(environment)
+        process.setWorkingDirectory(str(executable.parent))
+        self._buffer = LineBuffer()
         process.readyReadStandardOutput.connect(lambda: self._read_stdout(process))
         process.readyReadStandardError.connect(lambda: self._read_stderr(process))
         process.started.connect(lambda: self._process_started(process))
@@ -196,8 +213,7 @@ class ReviewController:
             lambda exit_code, status: self._process_finished(process, exit_code, status)
         )
         self.process = process
-        process.start(worker_python, [str(worker_script)])
-        return True
+        process.start(str(executable), ["--run", str(model), str(vad)])
 
     def _process_started(self, process: QProcess) -> None:
         """Send configuration after QProcess leaves Starting, never optimistically before."""
@@ -211,22 +227,32 @@ class ReviewController:
         )
         return {
             "language": language,
-            "model": config.get("model", "base"),
-            "device": config.get("device", "cpu"),
-            "compute_type": config.get("compute_type", "int8"),
-            "microphone_device_id": config.get("microphone_device_id"),
+            "microphone": config.get("microphone", ""),
             "auto_stop_silence_ms": config.get("auto_stop_silence_ms", 800),
             "max_record_seconds": config.get("max_record_seconds", 12),
         }
 
-    def _send(self, message_type: str, payload: dict[str, Any]) -> str | None:
+    def _send(
+        self,
+        message_type: str,
+        payload: dict[str, Any],
+        session_id: str | None = None,
+    ) -> str | None:
         if self.process is None or self.process.state() != QProcess.ProcessState.Running:
             self.session.error()
             self._render_status("error", self.copy("error.worker_unavailable"))
             return None
         self._request_counter += 1
         request_id = f"request-{self._request_counter}"
-        self.process.write(encode(message_type, request_id, self.session.session_id, payload))
+        self.process.write(
+            encode(
+                message_type,
+                request_id,
+                session_id or self.session.session_id,
+                payload,
+                version=PROTOCOL,
+            )
+        )
         return request_id
 
     def _schedule_timeout(self, process: QProcess, request_id: str, timeout_ms: int) -> None:
@@ -248,7 +274,7 @@ class ReviewController:
         self._timed_out_process = process
         self.session.error()
         self._render_status("error", self.copy("error.worker_timeout"))
-        process.terminate()
+        self._terminate_if_running(process)
 
     def _read_stdout(self, process: QProcess) -> None:
         if process is not self.process:
@@ -257,7 +283,9 @@ class ReviewController:
         try:
             lines = self._buffer.feed(bytes(process.readAllStandardOutput()))
             for line in lines:
-                self._handle_message(decode_line(line, allowed_types=RESPONSE_TYPES))
+                self._handle_message(
+                    decode_line(line, allowed_types=RESPONSE_TYPES, version=PROTOCOL)
+                )
         except ProtocolError:
             self.session.error()
             self._render_status("error", self.copy("error.worker_response"))
@@ -270,6 +298,12 @@ class ReviewController:
         process.readAllStandardError()
 
     def _handle_message(self, message: Any) -> None:
+        if getattr(self, "_cancel_wait", None) == (
+            self.process,
+            message.session_id,
+            message.request_id,
+        ) and message.type in {"cancelled", "transcript", "error"}:
+            self._cancel_wait = None
         if not self.session.accepts(message.session_id):
             return
         if message.type == "status":
@@ -346,14 +380,32 @@ class ReviewController:
         return self.copy(key)
 
     def cancel_current(self) -> None:
+        self._launch_token = None
+        active = self._active_record_request_id
+        if (
+            active is not None
+            and self.process is not None
+            and self.process.state() == QProcess.ProcessState.Running
+        ):
+            process = self.process
+            self._send("record_cancel", {"record_request_id": active}, self.session.session_id)
+            self._cancel_wait = (process, self.session.session_id, active)
+            QTimer.singleShot(1500, lambda: self._cancel_timeout(process, active))
+        elif self._configure_request_id is not None and self.process is not None:
+            self._timed_out_process = self.process
+            self._terminate_if_running(self.process)
         self._pending_start = False
         self._configure_request_id = None
         self._active_record_request_id = None
-        if self.process is not None and self.process.state() == QProcess.ProcessState.Running:
-            self._send("record_cancel", {})
         self.session.cancel()
         if self.session.mapped:
             self._render_status("ready")
+
+    def _cancel_timeout(self, process: QProcess, request_id: str) -> None:
+        pending = self._cancel_wait
+        if pending and pending[0] is process and pending[2] == request_id:
+            self._cancel_wait = None
+            self._terminate_if_running(process)
 
     def _process_error(self, process: QProcess, _error: Any) -> None:
         if (
@@ -370,6 +422,7 @@ class ReviewController:
             return
         timed_out = process is self._timed_out_process
         self.process = None
+        self._cancel_wait = None
         self._configure_request_id = None
         self._active_record_request_id = None
         self._timed_out_process = None
@@ -407,6 +460,12 @@ class ReviewController:
     def _terminate_if_running(process: QProcess) -> None:
         if process.state() != QProcess.ProcessState.NotRunning:
             process.terminate()
+            QTimer.singleShot(1000, lambda: ReviewController._kill_if_running(process))
+
+    @staticmethod
+    def _kill_if_running(process: QProcess) -> None:
+        if process.state() != QProcess.ProcessState.NotRunning:
+            process.kill()
 
     def profile_opened(self) -> None:
         self._shutting_down = False

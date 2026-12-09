@@ -2,7 +2,7 @@
 
 Anki Speech Trainer is a local Anki Desktop add-on for active speaking
 practice. On a configured review card, the learner can click **Speak** to
-record an answer. An external local worker transcribes it with Faster-Whisper
+record an answer. A native local worker transcribes it with whisper.cpp
 and compares the transcript conservatively with the configured answer. Speaking
 templates also include a native typed-answer fallback for quiet situations and
 mobile review.
@@ -17,49 +17,18 @@ or transcripts, send data to a cloud service, or provide pronunciation scoring.
 Anki's normal **Again**, **Hard**, **Good**, and **Easy** controls remain the
 only scheduling controls.
 
-## Requirements
-
-- Anki Desktop 26.09 or later on Debian 13.
-- The Debian runtime library `libportaudio2` for microphone access:
-
-  ```bash
-  sudo apt install libportaudio2
-  ```
-
-- A local Python virtual environment for the audio and ML worker; never install
-  worker packages into Anki's bundled Python environment.
-- A microphone and a configured note-type/answer-field mapping.
-
-The required worker packages are pinned in `requirements-worker.txt`:
-`av`, `ctranslate2`, `faster-whisper`, `numpy`, `onnxruntime`, `sounddevice`,
-and `webrtcvad-wheels`. The first worker start may download the selected Whisper
-model; later use can run offline from the local model cache. `pytest`, `ruff`,
-and `pip-audit` in `requirements-dev.txt` are development-only and not required
-to use the installed add-on.
-
 ## Install and use
 
-1. Create the worker environment and install dependencies:
+1. Install an Anki Speech Trainer package with a verified catalog for your
+   platform in Anki Desktop 26.09 or later, then restart Anki.
+2. Open **Tools → Anki Speech Trainer → Speech setup…**, review the download
+   details and confirm. Inference runs locally after setup.
+3. Create a language deck or use **Speech settings…** to map an existing note
+   type and template. Review a mapped card and click **Speak**.
+4. Use **Speech diagnostics…** for runtime repair and microphone testing.
 
-   ```bash
-   python3 -m venv .venv
-   .venv/bin/python -m pip install -r requirements-worker.txt
-   ```
-
-2. Run `just build-addon`. Install the generated file from `dist/` using
-   **Tools → Add-ons → Install from file…**, then restart Anki.
-3. In the add-on configuration, set `worker_python` to the absolute path of
-   `.venv/bin/python`. Add a valid `notetype_mappings` entry. The default
-   configuration is deliberately inactive until a mapping exists.
-   The interface is English by default. Set `ui_language` to `"de"` in the
-   same configuration to use German; `"en"` switches back to English.
-4. Open a mapped review card, click **Speak**, speak the answer, and read
-   the transcript/match indication. Choose the regular Anki rating yourself.
-
-For an existing legacy `Italian Practice` deck, import its optional `.apkg` and
-configure the mapping for the exact `Speaking` template, `Target` answer field,
-and `SpokenAlternatives` field. The normal review flow and all non-mapped cards
-remain unchanged.
+See [native runtime development](docs/native-runtime-build.md) for the current
+release-candidate build and verification status.
 
 ### Create a separate language deck
 

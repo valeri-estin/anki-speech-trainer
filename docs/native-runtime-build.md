@@ -15,10 +15,18 @@ The standalone worker supports `--self-test` for identity and
 `--run MODEL VAD_MODEL` uses stdin and stdout for JSONL v2. The worker trusts the
 caller to select verified model files.
 
-The Anki reviewer still uses the Python worker. Release work includes the
-trusted artifact catalog, graphical provisioning, switching the controller to
-JSONL v2, microphone and performance tests, and packaged installation on each
-supported operating system.
+## Package and stage a candidate
+
+Run `scripts/package_native.py` with the target name, built executable, CMake
+dependency directory and output directory. It emits a ZIP and a catalog
+fragment containing the exact digests. The GitHub workflow builds the
+platform packages as CI artifacts. Stage the identical ZIP files at the
+versioned catalog URLs before attempting an end-to-end network install.
+
+Run `python3 scripts/build_addon.py --candidate --catalog FRAGMENT.json` with
+one catalog fragment per target. The normal development build embeds an empty
+catalog. Candidate builds need at least one real fragment. See
+[native worker protocol](native-worker-protocol.md) for process communication.
 
 ## Local verification
 
@@ -28,3 +36,11 @@ One JSONL process reported ready for Italian and then Russian, with zero
 milliseconds reported on the second configuration. This checks model reuse.
 The platform matrix, physical microphone, and recognition benchmark still
 require verification.
+
+
+On Anki 26.09.4, `scripts/verify_native_candidate.py` installed the candidate
+through Anki's add-on manager in a temporary directory, provisioned the actual
+ZIP and verified model files using an injected file transport, and started a
+fresh QProcess that reported `model_ready`. The candidate's HTTPS release URLs,
+physical microphone recording and the model quality comparison remain release
+gates.

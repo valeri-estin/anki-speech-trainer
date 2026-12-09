@@ -27,19 +27,9 @@ against which this add-on has been verified.
 
 ## User installation and use
 
-1. Install the external worker dependencies from `requirements-worker.txt` in a
-   personal Python virtual environment; never install them into Anki's bundled
-   Python environment.
-2. Build or download the `.ankiaddon` archive, then in Anki Desktop select
-   **Tools → Add-ons → Install from file…** and restart Anki.
-3. Open the add-on's configuration and set `worker_python` to the absolute path
-   of that virtual environment's Python executable.
-4. Add a `notetype_mappings` entry for a note type and answer field that exist
-   in the active collection. For `Italian Practice`, scope the mapping to the
-   `Speaking` template and use `Target` as the answer field.
-5. Review a mapped card, click **Sprechen**, and speak the expected answer. The
-   displayed transcript is guidance only; use Anki's native **Again**, **Hard**,
-   **Good**, and **Easy** controls to schedule the card.
+Install the artifact that includes the verified platform catalog, restart Anki,
+and open **Tools → Anki Speech Trainer → Speech setup…**. See
+[native runtime development](native-runtime-build.md) for packaging and gates.
 
 For a new language-specific deck, use **Tools → Anki Speech Trainer → Set up
 language deck…**. The assistant generates the note type and skill decks from

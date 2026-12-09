@@ -19,12 +19,24 @@ jobs:
           - runner: ubuntu-22.04
             target: linux-x86_64
           - runner: macos-15
-            target: macos-arm64
+            target: darwin-arm64
           - runner: macos-15-intel
-            target: macos-x86_64
+            target: darwin-x86_64
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - run: cmake -S native-worker -B build/native -DCMAKE_BUILD_TYPE=Release
+        if: runner.os != 'macOS'
+      - run: cmake -S native-worker -B build/native -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0
+        if: runner.os == 'macOS'
       - run: cmake --build build/native --config Release --parallel 2
       - run: ctest --test-dir build/native -C Release --output-on-failure
+      - run: python3 scripts/package_native.py ${{ matrix.target }} build/native/speech-worker build/native/_deps dist
+        if: runner.os != 'Windows'
+      - run: python scripts/package_native.py ${{ matrix.target }} build/native/Release/speech-worker.exe build/native/_deps dist
+        if: runner.os == 'Windows'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ${{ matrix.target }}
+          path: dist/
+          if-no-files-found: error

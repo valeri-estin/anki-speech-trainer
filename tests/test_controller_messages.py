@@ -47,6 +47,7 @@ def _controller_for_messages(controller_module):
     controller._configure_request_id = None
     controller._active_record_request_id = "record-1"
     controller._timed_out_process = None
+    controller._cancel_wait = None
     controller._shutting_down = False
     controller.rendered = []
     controller._render_status = lambda *args, **kwargs: controller.rendered.append((args, kwargs))
@@ -222,7 +223,10 @@ def test_timeout_terminates_only_the_active_unresponsive_worker(monkeypatch) -> 
     module = _load_controller(monkeypatch)
     controller = _controller_for_messages(module)
     terminated: list[bool] = []
-    process = SimpleNamespace(terminate=lambda: terminated.append(True))
+    process = SimpleNamespace(
+        terminate=lambda: terminated.append(True),
+        state=lambda: module.QProcess.ProcessState.Running,
+    )
     controller.process = process
     controller._configure_request_id = "configure-current"
     controller._active_record_request_id = None

@@ -13,6 +13,7 @@ implementation/verification records for Anki Speech Trainer.
 | [17-RUSSIAN-PRACTICE.md](17-RUSSIAN-PRACTICE.md) | Russian Practice foundation package for direct deck generation. |
 | [16-DISTRIBUTION.md](16-DISTRIBUTION.md) | Archive build and user installation reference. |
 | [ankiweb-description.md](ankiweb-description.md) | Current copy for the published AnkiWeb Description field. |
+| [native-worker-protocol.md](native-worker-protocol.md) | Native worker JSONL contract. |
 | [native-runtime-build.md](native-runtime-build.md) | Build and test the standalone whisper.cpp worker. |
 | [security.md](security.md) | Security-review evidence and remaining verification limits. |
 | [phase-*.md](.) | Historical, English implementation and verification records. |

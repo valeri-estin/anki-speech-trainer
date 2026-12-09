@@ -16,6 +16,7 @@ class AnkiSpeechTrainer:
         from .controller import ReviewController
         from .language_setup_dialog import install_language_setup_menu
         from .review_ui import ReviewUi
+        from .runtime_dialog import invite_setup, show_settings
 
         self.controller = ReviewController(mw)
         self.ui = ReviewUi(self.controller)
@@ -29,6 +30,8 @@ class AnkiSpeechTrainer:
         gui_hooks.reviewer_did_show_answer.append(self.controller.did_show_answer)
         gui_hooks.webview_did_receive_js_message.append(self.ui.receive_js_message)
         gui_hooks.profile_did_open.append(self.controller.profile_opened)
+        gui_hooks.profile_did_open.append(lambda: invite_setup(mw))
+        mw.addonManager.setConfigAction(__package__, lambda: show_settings(mw))
         gui_hooks.profile_will_close.append(self.controller.shutdown)
 
 

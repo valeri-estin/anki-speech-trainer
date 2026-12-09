@@ -146,3 +146,13 @@ The microphone path holds PCM in bounded memory and opens the default device
 only for an explicit recording request. Model paths are supplied by the
 caller. Production integration requires the verified asset manager and
 bounded process supervision described in the native build guide.
+
+## Managed runtime candidate
+
+The catalog is embedded in the installed add-on. The installer validates
+HTTPS hosts and redirects, sizes and SHA-256 digests, and an exact flat ZIP
+inventory. It stages assets in a fresh directory, checks installed bytes, and
+switches the active pointer after bounded native self-tests. Tests verify
+locked-down URLs, rejected archive paths, tampering, and preservation of the
+active runtime after failed repair. Production host availability and signing
+still need release verification.

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
@@ -13,10 +14,12 @@ ADDON_ROOT = ROOT / "anki_speech_trainer"
 def runtime_files() -> list[Path]:
     files = [
         *ADDON_ROOT.glob("*.py"),
-        *(ADDON_ROOT / "worker").glob("*.py"),
+        ADDON_ROOT / "worker" / "__init__.py",
+        ADDON_ROOT / "worker" / "protocol.py",
         ADDON_ROOT / "config.json",
         ADDON_ROOT / "config.md",
         ADDON_ROOT / "manifest.json",
+        ADDON_ROOT / "user_files" / "README.txt",
     ]
     if any(file.is_symlink() or not file.is_file() for file in files):
         raise RuntimeError("The add-on includes a missing or invalid runtime file")
@@ -24,19 +27,38 @@ def runtime_files() -> list[Path]:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--catalog", type=Path, action="append", default=[])
+    parser.add_argument("--candidate", action="store_true")
+    args = parser.parse_args()
+    catalog = {}
+    for path in args.catalog:
+        fragment = json.loads(path.read_text(encoding="utf-8"))
+        if set(fragment) & set(catalog):
+            raise ValueError("Duplicate platform in release catalog")
+        catalog.update(fragment)
     manifest = json.loads((ADDON_ROOT / "manifest.json").read_text(encoding="utf-8"))
+    if args.candidate:
+        if not catalog:
+            parser.error("--candidate requires at least one --catalog")
+        manifest["human_version"] = "0.2.0-rc.1"
     version = manifest["human_version"]
     output = ROOT / "dist" / f"anki-speech-trainer-{version}.ankiaddon"
     output.parent.mkdir(exist_ok=True)
 
     with ZipFile(output, "w", compression=ZIP_DEFLATED, compresslevel=9) as archive:
         for file in runtime_files():
-            archive.write(file, file.relative_to(ADDON_ROOT).as_posix())
+            name = file.relative_to(ADDON_ROOT).as_posix()
+            if name == "manifest.json":
+                archive.writestr(name, json.dumps(manifest, indent=2) + "\n")
+            else:
+                archive.write(file, name)
         archive.write(ROOT / "LICENSE", "LICENSE")
+        archive.writestr("runtime_catalog.json", json.dumps(catalog, indent=2) + "\n")
 
     with ZipFile(output) as archive:
         names = set(archive.namelist())
-    required = {"__init__.py", "config.json", "manifest.json", "worker/main.py", "LICENSE"}
+    required = {"__init__.py", "config.json", "manifest.json", "runtime_catalog.json", "LICENSE"}
     if not required.issubset(names):
         raise RuntimeError(f"Invalid add-on archive; missing {sorted(required - names)}")
     print(output)

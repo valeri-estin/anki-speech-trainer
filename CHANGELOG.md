@@ -4,7 +4,9 @@
 
 - Generate language practice decks directly in Anki using the built-in templates.
 - Register one Tools submenu across main-window and profile initialization.
-- Add a standalone CPU whisper.cpp worker for development and testing.
+- Run the CPU whisper.cpp worker from the reviewer after verified runtime setup.
+- Add graphical setup, settings, device selection, microphone testing and repair.
+- Build candidate packages with per-platform artifact catalogs.
 
 ## 0.1.2 — 2026-10-29
 

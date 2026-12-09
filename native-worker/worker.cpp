@@ -56,8 +56,32 @@ struct Capture {
     }
 };
 
+class AudioContext {
+public:
+    AudioContext() {
+        if (ma_context_init(nullptr, 0, nullptr, &context) != MA_SUCCESS)
+            throw std::runtime_error("microphone_unavailable");
+    }
+
+    ~AudioContext() { ma_context_uninit(&context); }
+    AudioContext(const AudioContext&) = delete;
+    AudioContext& operator=(const AudioContext&) = delete;
+
+    std::pair<ma_device_info*, ma_uint32> devices() {
+        ma_device_info* capture_devices = nullptr;
+        ma_uint32 count = 0;
+        if (ma_context_get_devices(&context, nullptr, nullptr, &capture_devices, &count)
+            != MA_SUCCESS)
+            throw std::runtime_error("microphone_unavailable");
+        return {capture_devices, count};
+    }
+
+    ma_context context{};
+};
+
 std::vector<float> capture(whisper_vad_context* vad, int silence_ms, int max_seconds,
-                           const std::atomic<bool>& cancelled) {
+                           const std::atomic<bool>& cancelled, const std::string& microphone = {}) {
+    AudioContext audio_context;
     Capture buffer;
     ma_device device{};
     auto config = ma_device_config_init(ma_device_type_capture);
@@ -66,7 +90,16 @@ std::vector<float> capture(whisper_vad_context* vad, int silence_ms, int max_sec
     config.sampleRate = rate;
     config.dataCallback = Capture::callback;
     config.pUserData = &buffer;
-    if (ma_device_init(nullptr, &config, &device) != MA_SUCCESS)
+    if (!microphone.empty()) {
+        const auto [devices, count] = audio_context.devices();
+        for (ma_uint32 i = 0; i < count; ++i) {
+            if (microphone == devices[i].name) {
+                config.capture.pDeviceID = &devices[i].id;
+                break;
+            }
+        }
+    }
+    if (ma_device_init(&audio_context.context, &config, &device) != MA_SUCCESS)
         throw std::runtime_error("microphone_unavailable");
     const auto release = [](ma_device* ptr) { ma_device_uninit(ptr); };
     const std::unique_ptr<ma_device, decltype(release)> guard(&device, release);
@@ -146,6 +179,12 @@ public:
         return model && vad;
     }
 
+    bool microphone_test() {
+        if (!load()) return false;
+        const std::atomic<bool> stop{false};
+        return !capture(vad.get(), 800, 12, stop).empty();
+    }
+
     void run() {
         std::string line;
         while (read_line(line)) {
@@ -223,6 +262,7 @@ private:
         const auto started = Clock::now();
         send(request, "status", {{"state", "initializing"}});
         if (!load()) throw std::runtime_error("model_unavailable");
+        microphone = settings.value("microphone", "");
         language = requested_language;
         silence_ms = requested_silence;
         max_seconds = requested_maximum;
@@ -233,7 +273,7 @@ private:
     void record(const Json& request) {
         if (!model || !vad || language.empty()) throw std::runtime_error("model_unavailable");
         send(request, "status", {{"state", "recording"}});
-        const auto audio = capture(vad.get(), silence_ms, max_seconds, cancelled);
+        const auto audio = capture(vad.get(), silence_ms, max_seconds, cancelled, microphone);
         if (cancelled) {
             send(request, "cancelled", Json::object());
             return;
@@ -271,6 +311,7 @@ private:
     std::unique_ptr<whisper_context, decltype(&whisper_free)> model{nullptr, whisper_free};
     std::unique_ptr<whisper_vad_context, decltype(&whisper_vad_free)> vad{nullptr, whisper_vad_free};
     std::string language;
+    std::string microphone;
     int silence_ms = 800;
     int max_seconds = 12;
     std::mutex output;
@@ -289,9 +330,31 @@ int main(int argc, char** argv) {
         std::cout << "{\"build\":\"speech-worker-0.2.0\",\"protocol\":2}" << std::endl;
         return 0;
     }
-    if (argc != 4 || (!self_test && std::string(argv[1]) != "--run")) return 2;
+    if (argc == 2 && std::string(argv[1]) == "--devices") {
+        try {
+            AudioContext audio;
+            const auto [devices, count] = audio.devices();
+            Json names = Json::array();
+            for (ma_uint32 i = 0; i < count && i < 128; ++i)
+                names.push_back(devices[i].name);
+            std::cout << names.dump(-1, ' ', false, Json::error_handler_t::replace) << std::endl;
+            return 0;
+        } catch (...) {
+            return 1;
+        }
+    }
+    const bool microphone_test = argc == 4 && std::string(argv[1]) == "--microphone-test";
+    if (argc != 4 || (!microphone_test && !self_test && std::string(argv[1]) != "--run"))
+        return 2;
     Worker worker(argv[2], argv[3]);
     if (self_test) return worker.load() ? 0 : 1;
+    if (microphone_test) {
+        try {
+            return worker.microphone_test() ? 0 : 1;
+        } catch (...) {
+            return 1;
+        }
+    }
     worker.run();
     return 0;
 }

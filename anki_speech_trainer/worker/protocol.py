@@ -27,15 +27,17 @@ class Message:
     payload: dict[str, Any]
 
 
-def _validate(value: Any, *, allowed_types: frozenset[str]) -> Message:
+def _validate(
+    value: Any, *, allowed_types: frozenset[str], version: int = PROTOCOL_VERSION
+) -> Message:
     if not isinstance(value, dict):
         raise ProtocolError("message must be an object")
     required = {"v", "type", "request_id", "session_id", "payload"}
     if set(value) != required:
         raise ProtocolError("message fields are invalid")
-    if value["v"] != PROTOCOL_VERSION:
+    if type(value["v"]) is not int or value["v"] != version:
         raise ProtocolError("unsupported protocol version")
-    if value["type"] not in allowed_types:
+    if not isinstance(value["type"], str) or value["type"] not in allowed_types:
         raise ProtocolError("unknown message type")
     if not all(
         isinstance(value[name], str) and value[name] for name in ("request_id", "session_id")
@@ -48,7 +50,9 @@ def _validate(value: Any, *, allowed_types: frozenset[str]) -> Message:
     )
 
 
-def decode_line(raw: bytes | str, *, allowed_types: frozenset[str]) -> Message:
+def decode_line(
+    raw: bytes | str, *, allowed_types: frozenset[str], version: int = PROTOCOL_VERSION
+) -> Message:
     """Decode one bounded UTF-8 JSONL record without accepting trailing data."""
     encoded = raw.encode("utf-8") if isinstance(raw, str) else raw
     if not encoded or len(encoded) > MAX_MESSAGE_BYTES:
@@ -57,20 +61,28 @@ def decode_line(raw: bytes | str, *, allowed_types: frozenset[str]) -> Message:
         value = json.loads(encoded.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise ProtocolError("message is not valid UTF-8 JSON") from exc
-    return _validate(value, allowed_types=allowed_types)
+    return _validate(value, allowed_types=allowed_types, version=version)
 
 
-def encode(message_type: str, request_id: str, session_id: str, payload: dict[str, Any]) -> bytes:
+def encode(
+    message_type: str,
+    request_id: str,
+    session_id: str,
+    payload: dict[str, Any],
+    *,
+    version: int = PROTOCOL_VERSION,
+) -> bytes:
     """Encode a validated response/request as one UTF-8 JSONL record."""
     message = _validate(
         {
-            "v": PROTOCOL_VERSION,
+            "v": version,
             "type": message_type,
             "request_id": request_id,
             "session_id": session_id,
             "payload": payload,
         },
         allowed_types=REQUEST_TYPES | RESPONSE_TYPES,
+        version=version,
     )
     line = json.dumps(
         {
@@ -103,6 +115,9 @@ class LineBuffer:
             raise ProtocolError("unterminated message exceeds size limit")
         records = self._buffer.split(b"\n")
         self._buffer = records.pop()
+        if len(self._buffer) >= MAX_MESSAGE_BYTES:
+            self._buffer = b""
+            raise ProtocolError("unterminated message exceeds size limit")
         output: list[bytes] = []
         for record in records:
             if record:

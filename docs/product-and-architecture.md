@@ -15,8 +15,7 @@ fallback for quiet situations and mobile review.
 - The Anki add-on renders a namespaced reviewer widget only for an explicit
   note-type/template mapping.
 - A separate local worker receives versioned JSON Lines through `QProcess`.
-  It owns microphone capture, voice activity detection, Faster-Whisper, and
-  matching.
+  It owns microphone capture, voice activity detection, whisper.cpp inference. Python compares the transcript with the mapped answer.
 - The worker is started on demand and keeps one model in memory. Its stdout is
   protocol-only; diagnostics go to stderr. The controller validates message
   schema, size, request identity, and review session identity before rendering
@@ -33,10 +32,8 @@ filesystem, telemetry, or cloud. Only the user's explicitly configured
 note-type, template, answer field, and optional alternatives field are read.
 Unmapped or invalid cards display no widget.
 
-The local Python environment and Faster-Whisper model cache are external inputs.
-Treat both as trusted local software: only use a virtual environment you
-created, a known model identifier, and a model snapshot obtained from the
-documented upstream source.
+The packaged catalog binds runtime and model assets to immutable hashes. Anki
+installs and verifies the files under its managed add-on storage.
 
 ## Explicit language-deck setup
 
