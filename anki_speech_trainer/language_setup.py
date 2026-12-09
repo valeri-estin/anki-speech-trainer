@@ -12,10 +12,15 @@ from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any
 
-from .language_practice import FIELD_NAMES, NOTE_TYPE_NAME
+from .language_practice import FIELD_NAMES, build_notetype
 from .localization import language_from_config, text
 
-_LANGUAGE_CODE = re.compile(r"[a-z]{2,3}")
+_LANGUAGE_CODES = frozenset("""
+    en zh de es ru ko fr ja pt tr pl ca nl ar sv it id hi fi vi he uk el ms cs ro da hu ta
+    no th ur hr bg lt la mi ml cy sk te fa lv bn sr az sl kn et mk br eu is hy ne mn bs kk
+    sq sw gl mr pa si km sn yo so af oc ka be tg sd gu am yi lo uz fo ht ps tk nn mt sa lb
+    my bo tl mg as tt haw ln ha ba jw su yue
+""".split())
 _CONTROL_CHARACTERS = re.compile(r"[\x00-\x1f\x7f]")
 _SKILL_NAMES = ("Recognition", "Speaking", "Writing", "Listening")
 
@@ -33,6 +38,7 @@ class LanguageSetupPlan:
     note_type_name: str
     deck_names: tuple[str, ...]
     configuration: dict[str, Any]
+    already_created: bool = False
 
     @property
     def mapping(self) -> dict[str, str]:
@@ -67,22 +73,29 @@ def plan_language_setup(
         raise LanguageSetupError(text("error.invalid_config"))
     ui_language = language_from_config(config)
 
-    source = collection.models.by_name(NOTE_TYPE_NAME)
-    if source is None:
-        raise LanguageSetupError(text("error.source_missing", ui_language))
-    _validate_source_notetype(source)
-
     note_type_name = f"{name} Practice"
     deck_names = tuple(f"{name}::{skill}" for skill in _SKILL_NAMES)
-    if collection.models.by_name(note_type_name) is not None:
-        raise LanguageSetupError(text("error.note_type_exists", ui_language, name=note_type_name))
-    for deck_name in deck_names:
-        if collection.decks.by_name(deck_name) is not None:
-            raise LanguageSetupError(text("error.deck_exists", ui_language, name=deck_name))
-
+    model = collection.models.by_name(note_type_name)
+    decks = [collection.decks.by_name(name) for name in deck_names]
     mappings = config.get("notetype_mappings", [])
     if not isinstance(mappings, list):
         raise LanguageSetupError(text("error.invalid_mappings", ui_language))
+    plan = LanguageSetupPlan(name, code, note_type_name, deck_names, config)
+    if model is not None:
+        templates = model["tmpls"]
+        if (
+            all(decks)
+            and tuple(field["name"] for field in model["flds"]) == FIELD_NAMES
+            and tuple(template["name"] for template in templates) == _SKILL_NAMES
+            and all(template["did"] == deck["id"] for template, deck in zip(templates, decks))
+            and plan.mapping in mappings
+        ):
+            return LanguageSetupPlan(name, code, note_type_name, deck_names, config, True)
+        raise LanguageSetupError(text("error.note_type_exists", ui_language, name=note_type_name))
+    for deck_name, deck in zip(deck_names, decks, strict=True):
+        if deck is not None:
+            raise LanguageSetupError(text("error.deck_exists", ui_language, name=deck_name))
+
     if any(
         isinstance(mapping, dict) and mapping.get("notetype_name") == note_type_name
         for mapping in mappings
@@ -90,16 +103,7 @@ def plan_language_setup(
         raise LanguageSetupError(text("error.mapping_exists", ui_language, name=note_type_name))
 
     updated_config = deepcopy(config)
-    updated_config["notetype_mappings"] = [
-        *mappings,
-        {
-            "notetype_name": note_type_name,
-            "card_template_name": "Speaking",
-            "language": code,
-            "answer_field": "Target",
-            "alternatives_field": "SpokenAlternatives",
-        },
-    ]
+    updated_config["notetype_mappings"] = [*mappings, plan.mapping]
     return LanguageSetupPlan(name, code, note_type_name, deck_names, updated_config)
 
 
@@ -110,39 +114,50 @@ def apply_language_setup(
     plan: LanguageSetupPlan,
 ) -> LanguageSetupResult:
     """Apply a previously reviewed plan and roll back only newly created objects on failure."""
+    original = addon_manager.getConfig(addon_package) or {}
+    plan = plan_language_setup(collection, original, plan.display_name, plan.language_code)
+    if plan.already_created:
+        return LanguageSetupResult(plan.note_type_name, plan.deck_names, plan.language_code)
+    locale = language_from_config(original)
     created_deck_ids: list[int] = []
-    created_model_id: int | None = None
+    created_model_id = None
+    saving = False
     try:
-        deck_ids = {
-            skill: collection.decks.id(deck_name)
-            for skill, deck_name in zip(_SKILL_NAMES, plan.deck_names, strict=True)
-        }
-        created_deck_ids = list(deck_ids.values())
-        source = collection.models.by_name(NOTE_TYPE_NAME)
-        if source is None:
-            raise LanguageSetupError(
-                text("error.source_removed", language_from_config(plan.configuration))
-            )
-        _validate_source_notetype(source)
-        cloned = collection.models.copy(source, add=False)
-        cloned["name"] = plan.note_type_name
-        for template in cloned["tmpls"]:
-            template["did"] = deck_ids[template["name"]]
-        collection.models.add_dict(cloned)
+        if collection.decks.by_name(plan.display_name) is None:
+            created_deck_ids.append(collection.decks.id(plan.display_name))
+        deck_ids = {}
+        for skill, name in zip(_SKILL_NAMES, plan.deck_names, strict=True):
+            identifier = collection.decks.id(name)
+            created_deck_ids.append(identifier)
+            deck_ids[skill] = identifier
+        model = build_notetype(collection.models, plan.note_type_name, deck_ids)
+        collection.models.add_dict(model)
         stored = collection.models.by_name(plan.note_type_name)
         if stored is None:
-            raise LanguageSetupError(
-                text("error.new_type_missing", language_from_config(plan.configuration))
-            )
+            raise LanguageSetupError(text("error.new_type_missing", locale))
         created_model_id = int(stored["id"])
+        saving = True
         addon_manager.writeConfig(addon_package, plan.configuration)
     except Exception as exc:
-        _rollback(collection, created_model_id, created_deck_ids)
-        if isinstance(exc, LanguageSetupError):
-            raise
-        raise LanguageSetupError(
-            text("error.setup_failed", language_from_config(plan.configuration))
-        ) from exc
+        rollback_failed = False
+        if saving:
+            try:
+                if addon_manager.getConfig(addon_package) != original:
+                    addon_manager.writeConfig(addon_package, original)
+            except Exception:
+                rollback_failed = True
+        if created_model_id is not None:
+            try:
+                collection.models.remove(created_model_id)
+            except Exception:
+                rollback_failed = True
+        for identifier in reversed(created_deck_ids):
+            try:
+                collection.decks.remove([identifier])
+            except Exception:
+                rollback_failed = True
+        key = "error.rollback_failed" if rollback_failed else "error.setup_failed"
+        raise LanguageSetupError(text(key, locale)) from exc
     return LanguageSetupResult(plan.note_type_name, plan.deck_names, plan.language_code)
 
 
@@ -157,33 +172,6 @@ def _validated_display_name(value: object) -> str:
 
 def _validated_language_code(value: object) -> str:
     code = value.strip().lower() if isinstance(value, str) else ""
-    if _LANGUAGE_CODE.fullmatch(code) is None:
+    if code not in _LANGUAGE_CODES:
         raise LanguageSetupError(text("error.invalid_language_code"))
     return code
-
-
-def _validate_source_notetype(notetype: Any) -> None:
-    fields = notetype.get("flds") if isinstance(notetype, dict) else None
-    templates = notetype.get("tmpls") if isinstance(notetype, dict) else None
-    if not isinstance(fields, list) or not isinstance(templates, list):
-        raise LanguageSetupError(text("error.source_incompatible"))
-    field_names = tuple(field.get("name") for field in fields if isinstance(field, dict))
-    template_names = tuple(
-        template.get("name") for template in templates if isinstance(template, dict)
-    )
-    if field_names != FIELD_NAMES or template_names != _SKILL_NAMES:
-        raise LanguageSetupError(text("error.source_modified"))
-
-
-def _rollback(collection: Any, model_id: int | None, deck_ids: list[int]) -> None:
-    """Best-effort cleanup limited to objects created by this invocation."""
-    if model_id is not None:
-        try:
-            collection.models.remove(model_id)
-        except Exception:
-            pass
-    if deck_ids:
-        try:
-            collection.decks.remove(deck_ids)
-        except Exception:
-            pass

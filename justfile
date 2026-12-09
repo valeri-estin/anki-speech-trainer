@@ -66,7 +66,7 @@ verify-russian-practice:
 
 # Verify language setup against the installed Anki collection API in a temporary collection.
 verify-language-setup:
-    PYTHONPATH="/usr/local/share/anki/app_packages:{{justfile_directory()}}" /usr/local/share/anki/python/bin/python3.13 scripts/verify_language_setup.py 'templates/language-practice/Language Practice.apkg'
+    PYTHONPATH="/usr/local/share/anki/app_packages:{{justfile_directory()}}" /usr/local/share/anki/python/bin/python3.13 scripts/verify_language_setup.py
 
 # Smoke-test the user-visible language setup menu with Anki's Qt runtime.
 verify-language-setup-menu:

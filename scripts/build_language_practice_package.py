@@ -13,12 +13,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from anki_speech_trainer.language_practice import (  # noqa: E402
-    CARD_TEMPLATES,
-    FIELD_NAMES,
-    NOTE_TYPE_NAME,
-    SHARED_CSS,
-)
+from anki_speech_trainer.language_practice import NOTE_TYPE_NAME, build_notetype
 
 
 def parse_args() -> argparse.Namespace:
@@ -37,16 +32,7 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="anki-speech-trainer-language-package-") as directory:
         collection = Collection(str(Path(directory) / "Language Practice.anki2"))
         try:
-            model = collection.models.new(NOTE_TYPE_NAME)
-            for field_name in FIELD_NAMES:
-                collection.models.add_field(model, collection.models.new_field(field_name))
-            for specification in CARD_TEMPLATES:
-                template = collection.models.new_template(specification.name)
-                template["qfmt"] = specification.question_format
-                template["afmt"] = specification.answer_format
-                template["did"] = None
-                collection.models.add_template(model, template)
-            model["css"] = SHARED_CSS
+            model = build_notetype(collection.models, NOTE_TYPE_NAME)
             collection.models.add(model)
             model = collection.models.by_name(NOTE_TYPE_NAME)
             if model is None:

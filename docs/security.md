@@ -138,3 +138,11 @@ Focused review: `ui_language` is a local, user-controlled configuration value.
 The selected strings are serialized with JSON or passed to Qt as plain text;
 review transcripts continue to use `textContent`. No configuration value reaches
 a shell, collection query, or HTML interpolation without escaping.
+
+## Native worker development
+
+The standalone worker build pins source archives by revision and SHA-256.
+The microphone path holds PCM in bounded memory and opens the default device
+only for an explicit recording request. Model paths are supplied by the
+caller. Production integration requires the verified asset manager and
+bounded process supervision described in the native build guide.

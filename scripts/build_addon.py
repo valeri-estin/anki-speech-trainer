@@ -11,14 +11,16 @@ ADDON_ROOT = ROOT / "anki_speech_trainer"
 
 
 def runtime_files() -> list[Path]:
-    return sorted(
-        file
-        for file in ADDON_ROOT.rglob("*")
-        if file.is_file()
-        and "__pycache__" not in file.parts
-        and file.name != "meta.json"
-        and file.suffix not in {".pyc", ".pyo"}
-    )
+    files = [
+        *ADDON_ROOT.glob("*.py"),
+        *(ADDON_ROOT / "worker").glob("*.py"),
+        ADDON_ROOT / "config.json",
+        ADDON_ROOT / "config.md",
+        ADDON_ROOT / "manifest.json",
+    ]
+    if any(file.is_symlink() or not file.is_file() for file in files):
+        raise RuntimeError("The add-on includes a missing or invalid runtime file")
+    return sorted(files)
 
 
 def main() -> None:

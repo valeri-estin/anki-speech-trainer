@@ -225,3 +225,19 @@ def validate_rows(rows: Iterable[Mapping[str, object]]) -> tuple[ValidationIssue
 def _text(row: Mapping[str, object], field_name: str) -> str:
     value = row.get(field_name, "")
     return value.strip() if isinstance(value, str) else ""
+
+def build_notetype(models, name: str, deck_ids: dict[str, int] | None = None) -> dict:
+    """Build the canonical note type with optional collection-local deck overrides."""
+    model = models.new(name)
+    for field_name in FIELD_NAMES:
+        models.add_field(model, models.new_field(field_name))
+    for specification in CARD_TEMPLATES:
+        template = models.new_template(specification.name)
+        template.update(
+            qfmt=specification.question_format,
+            afmt=specification.answer_format,
+            did=deck_ids.get(specification.name) if deck_ids else None,
+        )
+        models.add_template(model, template)
+    model["css"] = SHARED_CSS
+    return model

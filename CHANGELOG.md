@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased native runtime work
+
+- Generate language practice decks directly in Anki using the built-in templates.
+- Register one Tools submenu across main-window and profile initialization.
+- Add a standalone CPU whisper.cpp worker for development and testing.
+
 ## 0.1.2 — 2026-10-29
 
 ### Added

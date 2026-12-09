@@ -1,28 +1,17 @@
-# Language Practice source package
+# Language Practice decks
 
-`templates/language-practice/Language Practice.apkg` is the neutral source for
-new, separate language decks. It has no per-note language code. Instead, the
-setup assistant stores the selected Whisper code once in the Speaking mapping
-for each language-specific note-type clone.
+Anki Speech Trainer generates new language decks from its built-in schema. The
+optional `Language Practice.apkg` demonstrates that schema independently.
 
 ## Create a language deck
 
-1. In a backed-up test collection, choose **File → Import** and import
-   `Language Practice.apkg` once.
-2. Choose **Tools → Anki Speech Trainer → Set up language deck…**.
-3. Choose a language, such as **Italian (it)** or **Russian (ru)**. Use **Other
-   language …** only when the desired language is not listed; enter its display
-   name and valid two- or three-letter Whisper code.
-4. Inspect the preview. For Russian it must list `Russian Practice`,
-   `Russian::Recognition`, `Russian::Speaking`, `Russian::Writing`,
-   `Russian::Listening`, and code `ru`.
-5. Confirm the action. Add notes to the resulting `Russian Practice` type and
-   place/import them into the relevant Russian decks.
+1. Choose **Tools → Anki Speech Trainer → Set up language deck…**.
+2. Select a language or enter a display name and supported Whisper code.
+3. Review the note type, four skill decks and language, then confirm.
+4. Add notes of the new note type. Fill in the enable fields for the skills you
+   want to practice. Anki routes newly generated cards to the matching decks.
 
-The assistant never moves or edits existing cards, notes, decks, mappings,
-options, media, or scheduler state. Existing target objects cause a safe error.
-It also never creates learning notes; the one source example is only an
-import/schema check and can be removed after the clone is created.
+Repeating a complete setup reports that the deck already exists.
 
 ## Field schema
 

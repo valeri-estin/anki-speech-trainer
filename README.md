@@ -63,14 +63,10 @@ remain unchanged.
 
 ### Create a separate language deck
 
-For every new language, use the neutral `Language Practice.apkg` foundation
-package from `templates/language-practice/` (or the matching release asset):
-
-1. In Anki, choose **File → Import** and import `Language Practice.apkg` once.
-2. Choose **Tools → Anki Speech Trainer → Set up language deck…**.
-3. Select a language such as **Italian (it)** or **Russian (ru)**, or enter a
-   custom display name and a two- or three-letter Whisper code.
-4. Review the preview and confirm it.
+1. In Anki, choose **Tools → Anki Speech Trainer → Set up language deck…**.
+2. Select a language such as **Italian (it)** or **Russian (ru)**. A custom
+   language uses its display name and a supported Whisper code.
+3. Review the preview and confirm it.
 
 The assistant creates, for example, `Russian Practice` and the four decks
 `Russian::Recognition`, `Russian::Speaking`, `Russian::Writing`, and
@@ -109,7 +105,7 @@ for model provenance and the complete publication checklist.
 Read [docs/README.md](docs/README.md) for the documentation index. The most
 useful operational guides are:
 
-- `docs/09-SETUP-DEBIAN13.md` — worker and development setup
+- `docs/setup-and-use.md` — worker and development setup
 - `docs/15-ITALIAN-PRACTICE.md` — optional note-type package
 - `docs/18-LANGUAGE-PRACTICE.md` — create separate language decks
 - `docs/16-DISTRIBUTION.md` — archive build, installation, and configuration

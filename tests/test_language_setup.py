@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from copy import deepcopy
-
 import pytest
 
 from anki_speech_trainer.language_setup import (
@@ -18,7 +16,7 @@ class FakeDecks:
         self.removed: list[int] = []
 
     def by_name(self, name: str):
-        return {"name": name} if name in self.names else None
+        return {"name": name, "id": self.created.get(name)} if name in self.names else None
 
     def id(self, name: str) -> int:
         self.names.add(name)
@@ -43,12 +41,19 @@ class FakeModels:
             return self.added
         return None
 
-    def copy(self, notetype: dict, add: bool = False) -> dict:
-        assert notetype is self.source
-        assert not add
-        copied = deepcopy(notetype)
-        copied["id"] = 999
-        return copied
+    def new(self, name):
+        return {"name": name, "id": 999, "flds": [], "tmpls": []}
+
+    def new_field(self, name):
+        return {"name": name}
+
+    new_template = new_field
+
+    def add_field(self, model, field):
+        model["flds"].append(field)
+
+    def add_template(self, model, template):
+        model["tmpls"].append(template)
 
     def add_dict(self, notetype: dict) -> None:
         self.added = notetype
@@ -158,12 +163,9 @@ def test_plan_refuses_to_overwrite_existing_target_objects() -> None:
         )
 
 
-def test_plan_requires_the_unmodified_source_schema() -> None:
-    source = _source_notetype()
-    source["tmpls"] = source["tmpls"][:-1]
-
-    with pytest.raises(LanguageSetupError, match="source note type"):
-        plan_language_setup(FakeCollection(source), _config(), "Russisch", "ru")
+def test_plan_accepts_a_blank_collection() -> None:
+    plan = plan_language_setup(FakeCollection(None), _config(), "Russisch", "ru")
+    assert plan.mapping["language"] == "ru"
 
 
 def test_apply_creates_scoped_decks_cloned_notetype_and_exact_speech_mapping() -> None:
@@ -175,20 +177,21 @@ def test_apply_creates_scoped_decks_cloned_notetype_and_exact_speech_mapping() -
 
     assert result.note_type_name == "Russisch Practice"
     assert collection.decks.created == {
-        "Russisch::Recognition": 100,
-        "Russisch::Speaking": 101,
-        "Russisch::Writing": 102,
-        "Russisch::Listening": 103,
+        "Russisch": 100,
+        "Russisch::Recognition": 101,
+        "Russisch::Speaking": 102,
+        "Russisch::Writing": 103,
+        "Russisch::Listening": 104,
     }
     assert collection.models.added is not None
     assert collection.models.added["name"] == "Russisch Practice"
     assert [template["did"] for template in collection.models.added["tmpls"]] == [
-        100,
         101,
         102,
         103,
+        104,
     ]
-    assert collection.models.added["tmpls"][1]["qfmt"] == "Antwort in der Zielsprache"
+    assert collection.models.added["tmpls"][1]["qfmt"]  .count("{{type:Target}}") == 1
     assert manager.written is not None
     assert manager.written["notetype_mappings"][-1] == {
         "notetype_name": "Russisch Practice",
@@ -208,7 +211,7 @@ def test_apply_rolls_back_only_new_objects_when_config_write_fails() -> None:
         apply_language_setup(collection, manager, "anki_speech_trainer", plan)
 
     assert collection.models.removed == [999]
-    assert collection.decks.removed == [100, 101, 102, 103]
+    assert collection.decks.removed == [104, 103, 102, 101, 100]
 
 
 def test_apply_rolls_back_new_decks_when_creating_the_notetype_fails() -> None:
@@ -221,4 +224,4 @@ def test_apply_rolls_back_new_decks_when_creating_the_notetype_fails() -> None:
         apply_language_setup(collection, manager, "anki_speech_trainer", plan)
 
     assert collection.models.removed == []
-    assert collection.decks.removed == [100, 101, 102, 103]
+    assert collection.decks.removed == [104, 103, 102, 101, 100]

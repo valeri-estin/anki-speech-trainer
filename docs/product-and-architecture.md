@@ -42,7 +42,7 @@ documented upstream source.
 
 The normal review and worker paths do not write to the Anki collection. The
 only exceptions are explicit, confirmed Tools-menu actions. **Set up language
-deck…** creates one separate `<Language> Practice` clone, four new empty skill
+deck…** creates one separate `<Language> Practice` note type from built-in templates, four new empty skill
 decks, their deck overrides, and one fixed Speaking language mapping. **Update
 Speaking templates…** updates only configured, template-scoped Speaking
 question formats to include the static typed fallback. Neither action changes

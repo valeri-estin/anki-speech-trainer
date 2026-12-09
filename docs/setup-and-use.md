@@ -60,17 +60,9 @@ the normal review flow remain unchanged.
 
 ## Create a separate language deck
 
-1. Download or locate `Language Practice.apkg` from the release assets or
-   `templates/language-practice/` in the repository.
-2. In Anki, choose **File → Import** and import that source package once into a
-   backed-up disposable collection.
-3. Choose **Tools → Anki Speech Trainer → Set up language deck…**.
-4. Select, for example, **Italian (it)** or **Russian (ru)**. For another
-   language, select **Other language …** and enter a display name plus its
-   two- or three-letter Whisper code.
-5. Check the confirmation preview. It lists the new `<Language> Practice` note
-   type, four `<Language>::…` skill decks, and the fixed Speaking language code.
-   Confirm only when all names are correct.
+1. Choose **Tools → Anki Speech Trainer → Set up language deck…**.
+2. Select a language or enter a custom display name and supported Whisper code.
+3. Review the note type, four skill decks and language in the preview, then confirm.
 
 The action never moves cards or changes existing decks, mappings, options, or
 scheduling. It does not create learning notes. Each created note type has

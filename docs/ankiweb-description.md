@@ -94,10 +94,8 @@ changing the setting.
 
 ### Create a language deck
 
-For separate Italian, Russian, French, or other language decks, first import
-the neutral `Language Practice.apkg` companion package from the release assets.
-Then choose **Tools → Anki Speech Trainer → Set up language deck…**, select the
-language (for example **Russian (ru)**), review the preview, and confirm it.
+Choose **Tools → Anki Speech Trainer → Set up language deck…**, select the
+language, review the preview and confirm it.
 
 The assistant creates a separate `<Language> Practice` note type, four decks
 for Recognition, Speaking, Writing, and Listening, and the fixed speech mapping

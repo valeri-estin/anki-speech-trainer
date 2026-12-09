@@ -31,8 +31,9 @@ def main() -> int:
         print("missing_italian_language_option", file=sys.stderr)
         return 1
 
-    action = install_language_setup_menu(mw, "anki_speech_trainer")
-    submenu = action.parent()
+    submenu = install_language_setup_menu(mw, "anki_speech_trainer")
+    assert install_language_setup_menu(mw, "anki_speech_trainer") is submenu
+    action = submenu.actions()[0]
     if not isinstance(submenu, QMenu) or submenu.title() != "Anki Speech Trainer":
         print("missing_submenu", file=sys.stderr)
         return 1

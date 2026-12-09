@@ -113,6 +113,11 @@ class LanguageSetupDialog(QDialog):
             self._warning(str(exc))
             return
 
+        if plan.already_created:
+            QMessageBox.information(
+                self, self.copy("setup.title"), self.copy("setup.already_created")
+            )
+            return
         details = "\n".join(f"• {deck_name}" for deck_name in plan.deck_names)
         confirmed = QMessageBox.question(
             self,
@@ -152,7 +157,14 @@ def install_language_setup_menu(mw: Any, addon_package: str) -> Any:
     """Add one Tools-menu action; no collection access happens until it is clicked."""
     from aqt.qt import QAction, QMenu
 
-    menu = QMenu("Anki Speech Trainer", mw.form.menuTools)
+    tools = getattr(getattr(mw, "form", None), "menuTools", None)
+    if tools is None:
+        return None
+    existing = tools.findChild(QMenu, "anki_speech_trainer_menu")
+    if existing is not None:
+        return existing
+    menu = QMenu("Anki Speech Trainer", tools)
+    menu.setObjectName("anki_speech_trainer_menu")
     language = language_from_config(mw.addonManager.getConfig(addon_package) or {})
     action = QAction(text("setup.menu", language), menu)
     action.triggered.connect(lambda: LanguageSetupDialog(mw, addon_package).exec())
@@ -163,7 +175,7 @@ def install_language_setup_menu(mw: Any, addon_package: str) -> Any:
     )
     menu.addAction(template_update_action)
     mw.form.menuTools.addMenu(menu)
-    return action
+    return menu
 
 
 def _update_speaking_templates(mw: Any, addon_package: str) -> None:

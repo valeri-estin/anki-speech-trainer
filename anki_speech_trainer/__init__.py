@@ -19,9 +19,11 @@ class AnkiSpeechTrainer:
 
         self.controller = ReviewController(mw)
         self.ui = ReviewUi(self.controller)
-        self.language_setup_action = None
-        if getattr(getattr(mw, "form", None), "menuTools", None) is not None:
-            self.language_setup_action = install_language_setup_menu(mw, __package__)
+        def register_menu() -> None:
+            install_language_setup_menu(mw, __package__)
+
+        gui_hooks.main_window_did_init.append(register_menu)
+        gui_hooks.profile_did_open.append(register_menu)
         gui_hooks.card_will_show.append(self.ui.card_will_show)
         gui_hooks.reviewer_did_show_question.append(self.controller.did_show_question)
         gui_hooks.reviewer_did_show_answer.append(self.controller.did_show_answer)
@@ -36,4 +38,7 @@ except ImportError:  # pragma: no cover - exercised by worker's isolated interpr
     pass
 else:
     del _aqt
-    addon = AnkiSpeechTrainer()
+    from aqt import mw as _main_window
+
+    if _main_window is not None:
+        addon = AnkiSpeechTrainer()
