@@ -31,11 +31,11 @@ MODELS = {
 
 
 def describe(path: Path) -> dict:
+    digest = hashlib.sha256()
     with path.open("rb") as stream:
-        return {
-            "sha256": hashlib.file_digest(stream, "sha256").hexdigest(),
-            "size": path.stat().st_size,
-        }
+        while chunk := stream.read(1024 * 1024):
+            digest.update(chunk)
+    return {"sha256": digest.hexdigest(), "size": path.stat().st_size}
 
 
 def main() -> None:
