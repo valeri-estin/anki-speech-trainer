@@ -44,3 +44,18 @@ ZIP and verified model files using an injected file transport, and started a
 fresh QProcess that reported `model_ready`. The candidate's HTTPS release URLs,
 physical microphone recording and the model quality comparison remain release
 gates.
+
+## Optional Linux x86-64 AVX2 variant
+
+The portable profile remains the default. To build for a compatible x86-64
+machine, configure a separate build directory with `-DSPEECH_WORKER_AVX2=ON`.
+Package that binary with `scripts/package_native.py --avx2`. The catalog
+requires AVX, AVX2, FMA, F16C and BMI2 in addition to SSE4.2. The Linux installer
+checks those features on every visible processor before activation or launch.
+Keep the portable artifact for machines that lack any of those features.
+
+On the Debian 13 development machine (Ryzen 7 PRO 4750U), a three-second clip
+from the upstream JFK sample took a median of 7.26 s with the portable build
+and 1.15 s with AVX2, after the first inference. Both used the same multilingual
+Base Q5 model and decoded the same words with different punctuation. These
+measurements exclude recording, silence detection and Anki rendering.

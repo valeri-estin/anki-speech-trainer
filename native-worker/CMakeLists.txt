@@ -8,6 +8,15 @@ foreach(option WHISPER_BUILD_TESTS WHISPER_BUILD_EXAMPLES WHISPER_BUILD_SERVER
                GGML_FMA GGML_F16C GGML_BMI2 GGML_OPENMP GGML_ACCELERATE)
   set(${option} OFF CACHE BOOL "" FORCE)
 endforeach()
+option(SPEECH_WORKER_AVX2 "Require AVX2, FMA, F16C and BMI2 on x86-64" OFF)
+if(SPEECH_WORKER_AVX2)
+  if(NOT CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
+    message(FATAL_ERROR "SPEECH_WORKER_AVX2 requires an x86-64 target")
+  endif()
+  foreach(feature GGML_AVX GGML_AVX2 GGML_FMA GGML_F16C GGML_BMI2)
+    set(${feature} ON CACHE BOOL "" FORCE)
+  endforeach()
+endif()
 FetchContent_Declare(whisper
   URL https://codeload.github.com/ggml-org/whisper.cpp/tar.gz/7d75b14994ae7f59623e2471445e2355fe506ed2
   URL_HASH SHA256=cae9f2dd6dddc2d1a966ee3d0774c121f2ed325fb87238513ce1bf8e861ae4e4)

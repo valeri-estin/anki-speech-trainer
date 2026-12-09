@@ -50,7 +50,13 @@ def compatible(bundle: dict) -> bool:
         libc, version = platform.libc_ver()
         if libc != "glibc" or tuple(map(int, version.split("."))) < tuple(bundle["glibc"]):
             return False
-        return "sse4_2" in Path("/proc/cpuinfo").read_text().split()
+        required = {"sse4_2", *bundle.get("cpu_features", [])}
+        processors = [
+            line.partition(":")[2].split()
+            for line in Path("/proc/cpuinfo").read_text().splitlines()
+            if line.startswith("flags")
+        ]
+        return bool(processors) and all(required.issubset(flags) for flags in processors)
     if platform.system() == "Darwin":
         version = tuple(map(int, platform.mac_ver()[0].split(".")))
         return version >= tuple(bundle["minimum_os"])

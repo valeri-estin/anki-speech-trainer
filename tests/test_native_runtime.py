@@ -79,3 +79,24 @@ def test_unpack_rejects_unexpected_path(tmp_path: Path):
 def test_url_policy(url):
     with pytest.raises(runtime.RuntimeUnavailable, match="download"):
         runtime._checked_url(url)
+
+
+@pytest.mark.parametrize(
+    ("flags", "expected"),
+    [
+        ("sse4_2 avx avx2 fma f16c bmi2", True),
+        ("sse4_2 avx fma f16c bmi2", False),
+        ("sse4_2 avx avx2 fma f16c bmi2\nflags : sse4_2", False),
+    ],
+)
+def test_linux_runtime_checks_required_features_on_each_cpu(monkeypatch, flags, expected):
+    monkeypatch.setattr(runtime, "supported_target", lambda: "linux-x86_64")
+    monkeypatch.setattr(runtime.platform, "libc_ver", lambda: ("glibc", "2.41"))
+    monkeypatch.setattr(Path, "read_text", lambda _path: f"flags : {flags}")
+    bundle = {
+        "protocol": 2,
+        "build": runtime.BUILD,
+        "glibc": [2, 35],
+        "cpu_features": ["avx", "avx2", "fma", "f16c", "bmi2"],
+    }
+    assert runtime.compatible(bundle) is expected

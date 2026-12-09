@@ -44,9 +44,13 @@ def main() -> None:
     parser.add_argument("worker", type=Path)
     parser.add_argument("dependencies", type=Path, help="CMake _deps directory")
     parser.add_argument("output", type=Path)
+    parser.add_argument("--avx2", action="store_true", help="Package a Linux AVX2 build")
     args = parser.parse_args()
+    if args.avx2 and args.target != "linux-x86_64":
+        parser.error("--avx2 currently requires the linux-x86_64 target")
     args.output.mkdir(parents=True, exist_ok=True)
-    package = args.output / f"speech-worker-0.2.0-{args.target}.zip"
+    variant = "-avx2" if args.avx2 else ""
+    package = args.output / f"speech-worker-0.2.0-{args.target}{variant}.zip"
     executable = "speech-worker.exe" if args.target.startswith("windows") else "speech-worker"
     licenses = {
         f"LICENSE-{name}.txt": args.dependencies / f"{name}-src" / filename
@@ -64,6 +68,7 @@ def main() -> None:
     bundle = {
         args.target: {
             **PLATFORMS[args.target],
+            "cpu_features": ["avx", "avx2", "fma", "f16c", "bmi2"] if args.avx2 else [],
             "protocol": 2,
             "build": "speech-worker-0.2.0",
             "executable": executable,
