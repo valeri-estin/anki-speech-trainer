@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -34,7 +35,7 @@ def test_install_activation_and_failed_repair(monkeypatch, tmp_path):
         runtime._verify(target, expected)
 
     monkeypatch.setattr(runtime, "ROOT", tmp_path)
-    monkeypatch.setattr(runtime, "bundle_for_host", lambda: bundle)
+    monkeypatch.setattr(runtime, "_compatible_bundles", lambda _path: [bundle])
     monkeypatch.setattr(runtime, "_download", download)
     monkeypatch.setattr(
         runtime.subprocess,
@@ -100,3 +101,42 @@ def test_linux_runtime_checks_required_features_on_each_cpu(monkeypatch, flags, 
         "cpu_features": ["avx", "avx2", "fma", "f16c", "bmi2"],
     }
     assert runtime.compatible(bundle) is expected
+
+
+@pytest.mark.parametrize(
+    ("features", "expected"),
+    [
+        ("sse4_2 avx avx2 fma f16c bmi2", "optimized"),
+        ("sse4_2", "portable"),
+    ],
+)
+def test_catalog_prefers_avx2_and_falls_back_to_portable(monkeypatch, tmp_path, features, expected):
+    target = "linux-x86_64"
+    common = {"protocol": 2, "build": runtime.BUILD, "glibc": [2, 35]}
+    catalog = tmp_path / "catalog.json"
+    catalog.write_text(
+        json.dumps(
+            {
+                target: [
+                    dict(common, executable="portable"),
+                    dict(
+                        common,
+                        executable="optimized",
+                        cpu_features=["avx", "avx2", "fma", "f16c", "bmi2"],
+                    ),
+                ]
+            }
+        )
+    )
+    monkeypatch.setattr(runtime, "CATALOG", catalog)
+    monkeypatch.setattr(runtime, "supported_target", lambda: target)
+    monkeypatch.setattr(runtime.platform, "libc_ver", lambda: ("glibc", "2.41"))
+    read = Path.read_text
+    monkeypatch.setattr(
+        Path,
+        "read_text",
+        lambda path, *args, **kwargs: (
+            f"flags : {features}" if path == Path("/proc/cpuinfo") else read(path, *args, **kwargs)
+        ),
+    )
+    assert runtime.bundle_for_host()["executable"] == expected

@@ -66,14 +66,23 @@ def compatible(bundle: dict) -> bool:
     return False
 
 
-def bundle_for_host() -> dict:
+def _compatible_bundles(catalog_path: Path) -> list[dict]:
     try:
-        bundle = json.loads(CATALOG.read_text(encoding="utf-8"))[supported_target()]
-        if compatible(bundle):
-            return bundle
+        entries = json.loads(catalog_path.read_text(encoding="utf-8"))[supported_target()]
+        if isinstance(entries, dict):
+            entries = [entries]
+        bundles = [entry for entry in entries if compatible(entry)]
+        if bundles:
+            return sorted(
+                bundles, key=lambda entry: len(entry.get("cpu_features", [])), reverse=True
+            )
     except (OSError, ValueError, KeyError, TypeError):
         pass
     raise RuntimeUnavailable("unsupported")
+
+
+def bundle_for_host() -> dict:
+    return _compatible_bundles(CATALOG)[0]
 
 
 def _hash(path: Path) -> str:
@@ -177,7 +186,7 @@ def _installed(directory: Path, bundle: dict) -> tuple[Path, Path, Path]:
 
 
 def installed_runtime() -> tuple[Path, Path, Path]:
-    bundle = bundle_for_host()
+    bundles = _compatible_bundles(CATALOG)
     root = _root()
     try:
         pointer = root / "active-runtime"
@@ -186,7 +195,12 @@ def installed_runtime() -> tuple[Path, Path, Path]:
         name = pointer.read_text(encoding="ascii").strip()
         if not name.startswith("native-") or not name[7:].replace("_", "").isalnum():
             raise RuntimeUnavailable("integrity")
-        return _installed(root / name, bundle)
+        for bundle in bundles:
+            try:
+                return _installed(root / name, bundle)
+            except RuntimeUnavailable:
+                continue
+        raise RuntimeUnavailable("integrity")
     except OSError as exc:
         raise RuntimeUnavailable("missing") from exc
 

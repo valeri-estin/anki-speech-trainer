@@ -18,6 +18,11 @@ jobs:
             target: windows-x86_64
           - runner: ubuntu-22.04
             target: linux-x86_64
+          - runner: ubuntu-22.04
+            target: linux-x86_64
+            variant: avx2
+            cmake_flags: -DSPEECH_WORKER_AVX2=ON
+            package_flags: --avx2
           - runner: macos-15
             target: darwin-arm64
           - runner: macos-15-intel
@@ -25,18 +30,43 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - run: cmake -S native-worker -B build/native -DCMAKE_BUILD_TYPE=Release
+      - run: cmake -S native-worker -B build/native -DCMAKE_BUILD_TYPE=Release ${{ matrix.cmake_flags }}
         if: runner.os != 'macOS'
       - run: cmake -S native-worker -B build/native -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0
         if: runner.os == 'macOS'
       - run: cmake --build build/native --config Release --parallel 2
       - run: ctest --test-dir build/native -C Release --output-on-failure
-      - run: python3 scripts/package_native.py ${{ matrix.target }} build/native/speech-worker build/native/_deps dist
+      - run: python3 scripts/package_native.py ${{ matrix.target }} build/native/speech-worker build/native/_deps dist ${{ matrix.package_flags }}
         if: runner.os != 'Windows'
       - run: python scripts/package_native.py ${{ matrix.target }} build/native/Release/speech-worker.exe build/native/_deps dist
         if: runner.os == 'Windows'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: ${{ matrix.target }}
+          name: ${{ matrix.variant == 'avx2' && 'linux-x86_64-avx2' || matrix.target }}
           path: dist/
+          if-no-files-found: error
+
+
+  candidate:
+    needs: build
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          path: worker-artifacts
+      - name: Assemble add-on with all five worker entries
+        shell: bash
+        run: |
+          catalogs=(worker-artifacts/*/catalog-*.json)
+          test "${#catalogs[@]}" -eq 5
+          args=()
+          for catalog in "${catalogs[@]}"; do
+            args+=(--catalog "$catalog")
+          done
+          python3 scripts/build_addon.py --candidate "${args[@]}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: anki-speech-trainer-candidate
+          path: dist/*.ankiaddon
           if-no-files-found: error

@@ -31,12 +31,15 @@ def main() -> None:
     parser.add_argument("--catalog", type=Path, action="append", default=[])
     parser.add_argument("--candidate", action="store_true")
     args = parser.parse_args()
-    catalog = {}
+    catalog: dict[str, list[dict]] = {}
     for path in args.catalog:
         fragment = json.loads(path.read_text(encoding="utf-8"))
-        if set(fragment) & set(catalog):
-            raise ValueError("Duplicate platform in release catalog")
-        catalog.update(fragment)
+        for target, entry in fragment.items():
+            variants = catalog.setdefault(target, [])
+            requirements = set(entry.get("cpu_features", []))
+            if any(set(existing.get("cpu_features", [])) == requirements for existing in variants):
+                parser.error(f"Duplicate CPU variant for {target}")
+            variants.append(entry)
     manifest = json.loads((ADDON_ROOT / "manifest.json").read_text(encoding="utf-8"))
     if args.candidate:
         if not catalog:

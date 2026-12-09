@@ -83,7 +83,7 @@ def main() -> None:
             "vad": VAD,
         },
     }
-    fragment = args.output / f"catalog-{args.target}.json"
+    fragment = args.output / f"catalog-{args.target}{variant}.json"
     fragment.write_text(json.dumps(bundle, indent=2) + "\n", encoding="utf-8")
 
 

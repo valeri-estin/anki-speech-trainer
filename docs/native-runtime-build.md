@@ -59,3 +59,10 @@ from the upstream JFK sample took a median of 7.26 s with the portable build
 and 1.15 s with AVX2, after the first inference. Both used the same multilingual
 Base Q5 model and decoded the same words with different punctuation. These
 measurements exclude recording, silence detection and Anki rendering.
+
+The CI candidate job assembles the four portable desktop targets plus Linux
+AVX2 into one add-on archive. The installer prefers AVX2 when all required CPU
+features are present and otherwise provisions the portable build. An already
+installed and verified portable worker can still be used on an AVX2 machine.
+The release archive URLs in the catalog must serve the exact ZIPs from that
+same CI run before testing the network setup.
