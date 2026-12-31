@@ -2,7 +2,7 @@
 
 ## Install and first use
 
-1. Install the candidate package that includes a runtime catalog for your
+1. Install the release package that includes a runtime catalog for your
    platform through **Tools → Add-ons**, then restart Anki.
 2. Open **Tools → Anki Speech Trainer → Speech setup…** and approve the
    download. The installer verifies the executable and models before use.

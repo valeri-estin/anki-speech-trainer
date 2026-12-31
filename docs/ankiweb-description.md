@@ -2,8 +2,8 @@
 
 **Add-on ID** 717309562
 
-Use the text below for the 0.2.0 native release only. Keep the existing
-description while the published archive still requires a Python worker.
+Copy everything below the divider into the AnkiWeb
+description when uploading `anki-speech-trainer-0.2.0.ankiaddon`.
 
 ---
 

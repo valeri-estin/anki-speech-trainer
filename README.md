@@ -41,7 +41,7 @@ Omit personal paths, card contents and recordings.
 
 ## Install and use
 
-1. Install an Anki Speech Trainer package with a verified catalog for your
+1. Install [Anki Speech Trainer 0.2.0](https://github.com/valeri-estin/anki-speech-trainer/releases/download/v0.2.0/anki-speech-trainer-0.2.0.ankiaddon) for your
    platform in Anki Desktop 26.09 or later, then restart Anki.
 2. Open **Tools → Anki Speech Trainer → Speech setup…**, review the download
    details and confirm. Inference runs locally after setup.
@@ -50,7 +50,7 @@ Omit personal paths, card contents and recordings.
 4. Use **Speech diagnostics…** for runtime repair and microphone testing.
 
 See [native runtime development](docs/native-runtime-build.md) for the current
-release-candidate build and verification status.
+release build and verification status.
 
 ### Create a separate language deck
 

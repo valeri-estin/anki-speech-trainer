@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased native runtime work
+## 0.2.0 — 2026-12-31
 
 - Explain possible Windows execution blocks during setup, microphone testing and review.
 - Show the speaking button label as soon as the review question appears.
@@ -9,7 +9,7 @@
 - Register one Tools submenu across main-window and profile initialization.
 - Run the CPU whisper.cpp worker from the reviewer after verified runtime setup.
 - Add graphical setup, settings, device selection, microphone testing and repair.
-- Build candidate packages with per-platform artifact catalogs.
+- Ship verified worker downloads for Linux, macOS and Windows.
 
 ## 0.1.2 — 2026-10-29
 

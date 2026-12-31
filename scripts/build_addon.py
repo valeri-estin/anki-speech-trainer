@@ -43,6 +43,10 @@ def main() -> None:
                 parser.error(f"Duplicate CPU variant for {target}")
             variants.append(entry)
     manifest = json.loads((ADDON_ROOT / "manifest.json").read_text(encoding="utf-8"))
+    if not args.candidate and not args.catalog:
+        catalog = json.loads((ADDON_ROOT / "runtime_catalog.json").read_text(encoding="utf-8"))
+        if not catalog:
+            parser.error("Stable builds require a populated runtime catalog")
     if args.candidate:
         if not catalog:
             parser.error("--candidate requires at least one --catalog")

@@ -154,5 +154,18 @@ HTTPS hosts and redirects, sizes and SHA-256 digests, and an exact flat ZIP
 inventory. It stages assets in a fresh directory, checks installed bytes, and
 switches the active pointer after bounded native self-tests. Tests verify
 locked-down URLs, rejected archive paths, tampering, and preservation of the
-active runtime after failed repair. Production host availability and signing
-still need release verification.
+active runtime after failed repair. For historical candidates, availability and signing
+were not independently established.
+
+## 0.2.0 release verification
+
+All five worker archive sizes and SHA-256 digests matched GitHub release
+metadata. Native worker sources were unchanged from the preview tag.
+The stable package passed temporary Anki 26.09.4 installation, public
+download, reinstallation and offline model startup on Linux. Its file list
+excluded local settings, credentials, caches, binaries and model weights.
+The isolated Python environment passed pip check and pip-audit --local
+(no known advisories). The requirements-mode audit lacked system ensurepip.
+This does not establish native library safety. No live microphone, Windows
+policy or Intel Mac test was performed during this check. Apple Silicon
+success was reported by the maintainer. The Windows worker remains unsigned.

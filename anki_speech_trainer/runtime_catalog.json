@@ -1,1 +1,268 @@
-{}
+{
+  "darwin-arm64": [
+    {
+      "minimum_os": [
+        13,
+        0
+      ],
+      "cpu_features": [],
+      "protocol": 2,
+      "build": "speech-worker-0.2.0",
+      "executable": "speech-worker",
+      "archive": {
+        "sha256": "d0ad8c6573986d9493219e1504cef7c8d235590934de46be451aba042fc0e48c",
+        "size": 980384,
+        "url": "https://github.com/valeri-estin/anki-speech-trainer/releases/download/v0.2.0/speech-worker-0.2.0-darwin-arm64.zip"
+      },
+      "files": {
+        "speech-worker": {
+          "sha256": "22f0c9e78b4db98ea48a18e82b52fd9ee0cc0e8249d15b4e1d311c9eb8122ec4",
+          "size": 2304192
+        },
+        "LICENSE-whisper.txt": {
+          "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
+          "size": 1078
+        },
+        "LICENSE-miniaudio.txt": {
+          "sha256": "457f1b500e0adf6bc059edddfa78a2f62012e7c3bb43476c20e0bd23b25ba0eb",
+          "size": 2597
+        },
+        "LICENSE-json.txt": {
+          "sha256": "46a65cffd1ea955132d95a8dd921640714a8d6b537d2e4e482d31145ae95b603",
+          "size": 1076
+        },
+        "LICENSE-project.txt": {
+          "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+          "size": 34523
+        }
+      },
+      "models": {
+        "ggml-base-q5_1.bin": {
+          "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/c521a4b02f422512d734391fdf08bb08c0862f68/ggml-base-q5_1.bin",
+          "size": 59707625,
+          "sha256": "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898"
+        },
+        "ggml-silero-v6.2.0.bin": {
+          "url": "https://huggingface.co/ggml-org/whisper-vad/resolve/9ffd54a1e1ee413ddf265af9913beaf518d1639b/ggml-silero-v6.2.0.bin",
+          "size": 885098,
+          "sha256": "2aa269b785eeb53a82983a20501ddf7c1d9c48e33ab63a41391ac6c9f7fb6987"
+        }
+      },
+      "whisper": "ggml-base-q5_1.bin",
+      "vad": "ggml-silero-v6.2.0.bin"
+    }
+  ],
+  "darwin-x86_64": [
+    {
+      "minimum_os": [
+        13,
+        0
+      ],
+      "cpu_features": [],
+      "protocol": 2,
+      "build": "speech-worker-0.2.0",
+      "executable": "speech-worker",
+      "archive": {
+        "sha256": "e9954abcd5507b09c42b2049a48042aaa637e9cbdb286f549b1e823679478636",
+        "size": 1042293,
+        "url": "https://github.com/valeri-estin/anki-speech-trainer/releases/download/v0.2.0/speech-worker-0.2.0-darwin-x86_64.zip"
+      },
+      "files": {
+        "speech-worker": {
+          "sha256": "41ba2c1b25d51500996368fab2cbe7a78c363881f931f37c0a3f946fdd4d7622",
+          "size": 2506648
+        },
+        "LICENSE-whisper.txt": {
+          "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
+          "size": 1078
+        },
+        "LICENSE-miniaudio.txt": {
+          "sha256": "457f1b500e0adf6bc059edddfa78a2f62012e7c3bb43476c20e0bd23b25ba0eb",
+          "size": 2597
+        },
+        "LICENSE-json.txt": {
+          "sha256": "46a65cffd1ea955132d95a8dd921640714a8d6b537d2e4e482d31145ae95b603",
+          "size": 1076
+        },
+        "LICENSE-project.txt": {
+          "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+          "size": 34523
+        }
+      },
+      "models": {
+        "ggml-base-q5_1.bin": {
+          "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/c521a4b02f422512d734391fdf08bb08c0862f68/ggml-base-q5_1.bin",
+          "size": 59707625,
+          "sha256": "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898"
+        },
+        "ggml-silero-v6.2.0.bin": {
+          "url": "https://huggingface.co/ggml-org/whisper-vad/resolve/9ffd54a1e1ee413ddf265af9913beaf518d1639b/ggml-silero-v6.2.0.bin",
+          "size": 885098,
+          "sha256": "2aa269b785eeb53a82983a20501ddf7c1d9c48e33ab63a41391ac6c9f7fb6987"
+        }
+      },
+      "whisper": "ggml-base-q5_1.bin",
+      "vad": "ggml-silero-v6.2.0.bin"
+    }
+  ],
+  "linux-x86_64": [
+    {
+      "glibc": [
+        2,
+        35
+      ],
+      "cpu_features": [],
+      "protocol": 2,
+      "build": "speech-worker-0.2.0",
+      "executable": "speech-worker",
+      "archive": {
+        "sha256": "78497e353fd0bceca3e190d3b3e1bfc5a0579dceda85b192a808c8477e97181a",
+        "size": 1096956,
+        "url": "https://github.com/valeri-estin/anki-speech-trainer/releases/download/v0.2.0/speech-worker-0.2.0-linux-x86_64.zip"
+      },
+      "files": {
+        "speech-worker": {
+          "sha256": "2be9d45e18becc8d48873852aea3fc0640fb6e79c1cd20579bc2a5c3c02bfca1",
+          "size": 2709552
+        },
+        "LICENSE-whisper.txt": {
+          "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
+          "size": 1078
+        },
+        "LICENSE-miniaudio.txt": {
+          "sha256": "457f1b500e0adf6bc059edddfa78a2f62012e7c3bb43476c20e0bd23b25ba0eb",
+          "size": 2597
+        },
+        "LICENSE-json.txt": {
+          "sha256": "46a65cffd1ea955132d95a8dd921640714a8d6b537d2e4e482d31145ae95b603",
+          "size": 1076
+        },
+        "LICENSE-project.txt": {
+          "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+          "size": 34523
+        }
+      },
+      "models": {
+        "ggml-base-q5_1.bin": {
+          "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/c521a4b02f422512d734391fdf08bb08c0862f68/ggml-base-q5_1.bin",
+          "size": 59707625,
+          "sha256": "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898"
+        },
+        "ggml-silero-v6.2.0.bin": {
+          "url": "https://huggingface.co/ggml-org/whisper-vad/resolve/9ffd54a1e1ee413ddf265af9913beaf518d1639b/ggml-silero-v6.2.0.bin",
+          "size": 885098,
+          "sha256": "2aa269b785eeb53a82983a20501ddf7c1d9c48e33ab63a41391ac6c9f7fb6987"
+        }
+      },
+      "whisper": "ggml-base-q5_1.bin",
+      "vad": "ggml-silero-v6.2.0.bin"
+    },
+    {
+      "glibc": [
+        2,
+        35
+      ],
+      "cpu_features": [
+        "avx",
+        "avx2",
+        "fma",
+        "f16c",
+        "bmi2"
+      ],
+      "protocol": 2,
+      "build": "speech-worker-0.2.0",
+      "executable": "speech-worker",
+      "archive": {
+        "sha256": "d3be1714ca9c5e62c0f6671fc8e691b545d7076bee88f8eeb8cddded6a320c59",
+        "size": 1156109,
+        "url": "https://github.com/valeri-estin/anki-speech-trainer/releases/download/v0.2.0/speech-worker-0.2.0-linux-x86_64-avx2.zip"
+      },
+      "files": {
+        "speech-worker": {
+          "sha256": "4a16ab2f1fabf8ab1ada59cd25387e60d1fa4e3262585f8bae977c6144c12425",
+          "size": 2845256
+        },
+        "LICENSE-whisper.txt": {
+          "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
+          "size": 1078
+        },
+        "LICENSE-miniaudio.txt": {
+          "sha256": "457f1b500e0adf6bc059edddfa78a2f62012e7c3bb43476c20e0bd23b25ba0eb",
+          "size": 2597
+        },
+        "LICENSE-json.txt": {
+          "sha256": "46a65cffd1ea955132d95a8dd921640714a8d6b537d2e4e482d31145ae95b603",
+          "size": 1076
+        },
+        "LICENSE-project.txt": {
+          "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+          "size": 34523
+        }
+      },
+      "models": {
+        "ggml-base-q5_1.bin": {
+          "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/c521a4b02f422512d734391fdf08bb08c0862f68/ggml-base-q5_1.bin",
+          "size": 59707625,
+          "sha256": "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898"
+        },
+        "ggml-silero-v6.2.0.bin": {
+          "url": "https://huggingface.co/ggml-org/whisper-vad/resolve/9ffd54a1e1ee413ddf265af9913beaf518d1639b/ggml-silero-v6.2.0.bin",
+          "size": 885098,
+          "sha256": "2aa269b785eeb53a82983a20501ddf7c1d9c48e33ab63a41391ac6c9f7fb6987"
+        }
+      },
+      "whisper": "ggml-base-q5_1.bin",
+      "vad": "ggml-silero-v6.2.0.bin"
+    }
+  ],
+  "windows-x86_64": [
+    {
+      "minimum_build": 19044,
+      "cpu_features": [],
+      "protocol": 2,
+      "build": "speech-worker-0.2.0",
+      "executable": "speech-worker.exe",
+      "archive": {
+        "sha256": "5495c80261bc5b274aa92a743b7ddc587a28ed3383e1670a7ec1a37fe5d93f03",
+        "size": 971652,
+        "url": "https://github.com/valeri-estin/anki-speech-trainer/releases/download/v0.2.0/speech-worker-0.2.0-windows-x86_64.zip"
+      },
+      "files": {
+        "speech-worker.exe": {
+          "sha256": "b7088059c19943cd0f0c339977bbfbb0c6a012780da13fc3f7f0763b4af6a2c3",
+          "size": 2226176
+        },
+        "LICENSE-whisper.txt": {
+          "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
+          "size": 1078
+        },
+        "LICENSE-miniaudio.txt": {
+          "sha256": "457f1b500e0adf6bc059edddfa78a2f62012e7c3bb43476c20e0bd23b25ba0eb",
+          "size": 2597
+        },
+        "LICENSE-json.txt": {
+          "sha256": "46a65cffd1ea955132d95a8dd921640714a8d6b537d2e4e482d31145ae95b603",
+          "size": 1076
+        },
+        "LICENSE-project.txt": {
+          "sha256": "e0eedba615d5cd1b986afb6c5b3a4b1ae33713e7e9dc74d19daec5e3221f9d2e",
+          "size": 35184
+        }
+      },
+      "models": {
+        "ggml-base-q5_1.bin": {
+          "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/c521a4b02f422512d734391fdf08bb08c0862f68/ggml-base-q5_1.bin",
+          "size": 59707625,
+          "sha256": "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898"
+        },
+        "ggml-silero-v6.2.0.bin": {
+          "url": "https://huggingface.co/ggml-org/whisper-vad/resolve/9ffd54a1e1ee413ddf265af9913beaf518d1639b/ggml-silero-v6.2.0.bin",
+          "size": 885098,
+          "sha256": "2aa269b785eeb53a82983a20501ddf7c1d9c48e33ab63a41391ac6c9f7fb6987"
+        }
+      },
+      "whisper": "ggml-base-q5_1.bin",
+      "vad": "ggml-silero-v6.2.0.bin"
+    }
+  ]
+}

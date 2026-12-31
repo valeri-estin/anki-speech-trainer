@@ -9,27 +9,16 @@ no HTTP server and makes no network request while reviewing a cached model.
 
 ## Trusted dependencies and model provisioning
 
-Runtime packages are exact versions in `requirements-worker.txt`; development
-tools, including `pip-audit`, are in `requirements-dev.txt`. Before a public
-release, create a clean virtual environment, install the two requirements
-files, and run:
+The native worker uses pinned sources in `native-worker/CMakeLists.txt`.
+The reviewed `anki_speech_trainer/runtime_catalog.json` records worker URLs,
+model revisions, sizes and SHA-256 digests. Compare each archive to its
+GitHub release asset before shipping. Keep the existing worker URLs available
+for installed versions. Never package model files or a Python environment.
 
-```bash
-.venv/bin/python -m pip check
-.venv/bin/python -m pip_audit -r requirements-worker.txt
-```
-
-An advisory audit is evidence about known package vulnerabilities, not proof
-that a package is safe. Resolve or explicitly document any reported finding
-before release.
-
-Use only the configured, known Faster-Whisper model identifier (the default is
-`base`) or a local model directory provisioned by the maintainer. Record the
-model identifier, upstream repository revision, and SHA-256 of each downloaded
-snapshot in the release notes or a private release record. Do not distribute
-model weights inside the add-on archive. First provisioning may require network
-access; subsequent cached use can be offline. Replace an unexpected or
-unverifiable model cache instead of trusting it.
+The old Python worker is excluded from distribution. Run `just audit-deps`
+in an isolated environment with both requirements files installed for legacy
+coverage. If the host lacks ensurepip, run pip check and pip-audit --local
+in that environment. This audit does not cover C++ dependencies.
 
 ## Archive and publication checklist
 
@@ -44,6 +33,4 @@ unverifiable model cache instead of trusting it.
 5. Publish corresponding source with its complete AGPL-3.0-or-later text and
    link the public repository and issue tracker as AnkiWeb's Support Page.
 
-The generated archive deliberately excludes worker dependencies and model
-weights: users install the worker in their own environment, which keeps Anki's
-bundled Python isolated.
+Setup downloads the verified native worker and models after confirmation.

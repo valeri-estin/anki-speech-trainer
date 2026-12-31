@@ -24,7 +24,7 @@ platform packages as CI artifacts. Stage the identical ZIP files at the
 versioned catalog URLs before attempting an end-to-end network install.
 
 Run `python3 scripts/build_addon.py --candidate --catalog FRAGMENT.json` with
-one catalog fragment per target. The normal development build embeds an empty
+one catalog fragment per target. The default build embeds the checked-in, verified
 catalog. Candidate builds need at least one real fragment. See
 [native worker protocol](native-worker-protocol.md) for process communication.
 
