@@ -41,3 +41,12 @@ scheduling. It does not create learning notes. Each created note type has
 neutral fields such as `TargetLanguageText` and `Translation`; it does not need
 a `LanguageCode` field because its language is fixed by the add-on mapping.
 See `18-LANGUAGE-PRACTICE.md` for details.
+
+## Windows startup errors
+
+Setup and the microphone test show a specific warning when Windows denies
+execution. **More information** opens the [Windows guidance](../README.md#windows).
+During review, Qt reports only a failed launch. If the executable is still
+present on Windows, the card mentions a possible block without opening a dialog.
+A missing file or a later crash is not evidence of a security policy block.
+Keep security features enabled and use the typed fallback where available.

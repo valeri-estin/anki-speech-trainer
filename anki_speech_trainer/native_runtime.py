@@ -38,6 +38,17 @@ class RuntimeUnavailable(Exception):
     """The managed runtime is missing, incompatible, invalid or interrupted."""
 
 
+def run_worker(args, **options):
+    """Classify only OS errors raised while launching the verified executable."""
+    try:
+        return subprocess.run(args, **options)
+    except OSError as exc:
+        # Access denied, invalid image hash, policy restriction or system integrity.
+        if getattr(exc, "winerror", None) in {5, 577, 1260, 4551}:
+            raise RuntimeUnavailable("windows_block") from exc
+        raise RuntimeUnavailable("start") from exc
+
+
 def supported_target() -> str:
     architecture = platform.machine().lower()
     architecture = {"amd64": "x86_64", "aarch64": "arm64"}.get(architecture, architecture)
@@ -248,7 +259,7 @@ def install_runtime(bundle: dict, cancelled, progress) -> None:
             for args in (["--self-test"], ["--self-test", str(model), str(vad)]):
                 if cancelled():
                     raise RuntimeUnavailable("cancelled")
-                result = subprocess.run(
+                result = run_worker(
                     [str(executable), *args],
                     cwd=stage,
                     env=process_environment(),

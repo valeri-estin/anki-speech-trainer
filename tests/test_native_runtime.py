@@ -147,3 +147,16 @@ def test_catalog_prefers_avx2_and_falls_back_to_portable(monkeypatch, tmp_path, 
         ),
     )
     assert runtime.bundle_for_host()["executable"] == expected
+
+
+@pytest.mark.parametrize("code", [5, 577, 1260, 4551, 2, 193])
+def test_worker_start_distinguishes_policy_from_other_errors(monkeypatch, code):
+    def denied(*args, **kwargs):
+        error = OSError()
+        error.winerror = code
+        raise error
+
+    monkeypatch.setattr(runtime.subprocess, "run", denied)
+    with pytest.raises(runtime.RuntimeUnavailable) as failure:
+        runtime.run_worker(["speech-worker.exe", "--self-test"])
+    assert str(failure.value) == ("windows_block" if code in {5, 577, 1260, 4551} else "start")

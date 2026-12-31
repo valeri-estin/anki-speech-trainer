@@ -17,6 +17,28 @@ or transcripts, send data to a cloud service, or provide pronunciation scoring.
 Anki's normal **Again**, **Hard**, **Good**, and **Easy** controls remain the
 only scheduling controls.
 
+## Compatibility
+
+- **Linux x86-64** — tested on Debian 13.
+- **macOS 13 or later** — tested on Apple Silicon. Intel builds are untested.
+- **Windows x86-64** — limited support. See [Windows](#windows) below.
+- **AnkiDroid and AnkiMobile** — typed answers on synced Speaking templates only.
+
+## Windows
+
+Windows security features such as Smart App Control may prevent the unsigned
+speech recognition program (`speech-worker.exe`) from starting, even after a
+successful download. Keep Windows security features enabled.
+
+If the program cannot start, you can still review and rate cards normally.
+On current Speaking cards, choose **I can't speak right now** to type an answer.
+If that option is missing on an older template, see the upgrade steps above.
+
+A startup failure alone does not identify the cause. To report a problem,
+include the Windows and Anki versions and the exact message in a
+[GitHub issue](https://github.com/valeri-estin/anki-speech-trainer/issues).
+Omit personal paths, card contents and recordings.
+
 ## Install and use
 
 1. Install an Anki Speech Trainer package with a verified catalog for your

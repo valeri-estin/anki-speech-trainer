@@ -11,6 +11,7 @@ from anki_speech_trainer.review_state import ReviewSession, ReviewState
 
 def _load_controller(monkeypatch):
     class FakeQProcess:
+        ProcessError = SimpleNamespace(FailedToStart=1)
         class ProcessState:
             NotRunning = 0
             Running = 1
@@ -456,3 +457,19 @@ def test_mapping_excludes_unmapped_and_cloze_notes(monkeypatch) -> None:
         )
         is None
     )
+
+
+def test_windows_start_hint_only_for_existing_worker(monkeypatch, tmp_path):
+    module = _load_controller(monkeypatch)
+    controller = _controller_for_messages(module)
+    path = tmp_path / "speech-worker.exe"
+    path.touch()
+    process = controller.process = SimpleNamespace(program=lambda: str(path))
+    monkeypatch.setattr(sys, "platform", "win32")
+    controller._process_error(process, module.QProcess.ProcessError.FailedToStart)
+    assert "Windows" in controller.rendered[-1][0][1]
+    controller._process_error(process, object())
+    assert "Windows" not in controller.rendered[-1][0][1]
+    path.unlink()
+    controller._process_error(process, module.QProcess.ProcessError.FailedToStart)
+    assert "Windows" not in controller.rendered[-1][0][1]

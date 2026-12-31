@@ -2,6 +2,7 @@
 
 ## Unreleased native runtime work
 
+- Explain possible Windows execution blocks during setup, microphone testing and review.
 - Show the speaking button label as soon as the review question appears.
 
 - Generate language practice decks directly in Anki using the built-in templates.

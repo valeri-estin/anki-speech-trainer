@@ -25,7 +25,28 @@ from .native_runtime import (
     install_runtime,
     installed_runtime,
     process_environment,
+    run_worker,
 )
+
+
+def _show_launch_error(mw, language, exc):
+    if not isinstance(exc, RuntimeUnavailable) or str(exc) not in {"windows_block", "start"}:
+        return False
+    title = text("error.worker_start", language)
+    if str(exc) == "start":
+        QMessageBox.warning(mw, text("runtime.setup", language), title)
+        return True
+    box = QMessageBox(mw)
+    box.setWindowTitle(title)
+    box.setText(text("runtime.windows_block", language))
+    more = box.addButton(text("runtime.more", language), QMessageBox.ButtonRole.HelpRole)
+    box.addButton(QMessageBox.StandardButton.Close)
+    box.exec()
+    if box.clickedButton() is more:
+        from aqt.utils import openLink
+
+        openLink("https://github.com/valeri-estin/anki-speech-trainer#windows")
+    return True
 
 
 def show_setup(mw, *, repair=False):
@@ -73,11 +94,12 @@ def show_setup(mw, *, repair=False):
 
     def done(future):
         mw._speech_installing = False
+        progress.canceled.disconnect(cancelled.set)
         progress.close()
         try:
             future.result()
         except Exception as exc:
-            if not cancelled.is_set():
+            if not cancelled.is_set() and not _show_launch_error(mw, language, exc):
                 reason = str(exc) if isinstance(exc, RuntimeUnavailable) else "download"
                 key = reason if reason in {"disk", "integrity", "busy"} else "download"
                 QMessageBox.warning(mw, title, copy(key))
@@ -95,7 +117,7 @@ def _device_command(action):
     args = [str(executable), action]
     if action == "--microphone-test":
         args += [str(model), str(vad)]
-    return subprocess.run(
+    return run_worker(
         args,
         cwd=executable.parent,
         env=process_environment(),
@@ -294,7 +316,9 @@ def show_diagnostics(mw):
         def done(future):
             try:
                 future.result()
-            except (RuntimeUnavailable, OSError, subprocess.SubprocessError):
+            except (RuntimeUnavailable, OSError, subprocess.SubprocessError) as exc:
+                if _show_launch_error(mw, language, exc):
+                    return
                 key = "test_failed"
             else:
                 key = "test_passed"

@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from aqt.qt import QProcess, QProcessEnvironment, QTimer
@@ -407,7 +409,7 @@ class ReviewController:
             self._cancel_wait = None
             self._terminate_if_running(process)
 
-    def _process_error(self, process: QProcess, _error: Any) -> None:
+    def _process_error(self, process: QProcess, error: Any) -> None:
         if (
             process is self.process
             and not self._shutting_down
@@ -415,7 +417,13 @@ class ReviewController:
             and self.session.mapped
         ):
             self.session.error()
-            self._render_status("error", self.copy("error.worker_start"))
+            key = "error.worker_start"
+            if error == QProcess.ProcessError.FailedToStart:
+                self._pending_start = False
+                # Qt does not expose a portable native policy error code.
+                if sys.platform == "win32" and Path(process.program()).is_file():
+                    key = "error.windows_start"
+            self._render_status("error", self.copy(key))
 
     def _process_finished(self, process: QProcess, _exit_code: int, _status: Any) -> None:
         if process is not self.process:
